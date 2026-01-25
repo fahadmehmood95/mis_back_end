@@ -6,6 +6,13 @@
 # Node artifact files
 node_modules/
 dist/
+logs/
+
+#payload files
+payload.json
+
+#Test Files
+test.ts
 
 # Compiled Java class files
 *.class
@@ -48,3 +55,42 @@ Thumbs.db
 *.mov
 *.wmv
 
+# TypeScript
+*.tsbuildinfo
+
+# IDE/Editor directories and files
+.vscode/
+
+#migration files
+src/migrations
+
+#data-source files
+src/data-source.ts
+
+#storage files
+/storage
+
+# Log files
+*.log
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Build output
+/dist
+/build
+
+# npm package-lock files
+package-lock.json
+yarn.lock
+
+# Temporary files
+*.swp
+
+# SonarQube
+.sonar/
+.scannerwork/
+
+ormconfig.json

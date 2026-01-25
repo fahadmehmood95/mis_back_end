@@ -1,0 +1,63 @@
+image: node:22.14.0
+
+pipelines:
+  branches:
+    # Staging branch: Lint, Build, and Deploy
+    staging:
+      # - step:
+      #     name: Lint & Build
+      #     caches:
+      #       - node
+      #     script:
+      #       - npm ci
+      #       - echo "Running ESLint..."
+      #       - npm run lint
+      #       - echo "Building application..."
+      #       - npm run build
+      #     artifacts:
+      #       - dist/**
+
+      - step:
+          name: Deploy to Staging Server
+          deployment: staging
+          script:
+            - pipe: atlassian/ssh-run:0.8.1
+              variables:
+                SSH_USER: $STAGING_USER
+                SERVER: $STAGING_SERVER_IP
+                SSH_KEY: $SSH_PRIVATE_KEY
+                PORT: '1051'
+                MODE: 'command'
+                COMMAND: |
+                  set -e
+                  cd /home/immar/UAT/emr-backend
+                  echo "Pulling latest changes from staging branch..."
+                  git pull origin staging
+                  echo "Building and restarting Docker containers..."
+                  docker compose down app-staging
+                  docker compose up -d --build app-staging
+                  echo "Deployment completed successfully!"
+                  docker compose ps
+
+    # Deploy to Production Server
+    production:
+      - step:
+          name: Deploy to Production Server
+          deployment: production
+          script:
+            - pipe: atlassian/ssh-run:0.8.1
+              variables:
+                SSH_USER: $PROD_USER
+                SERVER: $PROD_SERVER_IP
+                SSH_KEY: $SSH_PRIVATE_KEY
+                PORT: '8888'
+                MODE: 'command'
+                COMMAND: |
+                  set -e
+                  echo "Pulling latest changes from production branch..."
+                  sudo GIT_SSH_COMMAND="ssh -i /home/deploy/.immar/id_rsa -o StrictHostKeyChecking=no" git -C /root/emr/emr-backend pull origin production
+                  echo "Rebuilding and restarting backend container..."
+                  sudo docker compose -f /root/emr/docker-compose.yml down backend
+                  sudo docker compose -f /root/emr/docker-compose.yml up -d --build backend
+                  echo "Production deployment completed!"
+                  sudo docker compose -f /root/emr/docker-compose.yml ps
