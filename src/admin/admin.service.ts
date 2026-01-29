@@ -4,6 +4,7 @@ import {
   ConflictException,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository, DeepPartial } from 'typeorm';
@@ -13,7 +14,7 @@ import { CreateAdminDto } from './dto/create-admin.dto';
 import { ApiResponseMessages } from 'src/common/api-messages.constants';
 import { successResponse } from 'src/common/utils/response.util';
 import { SocketGateway } from 'src/socket/socket.gateway';
-import { RoleName } from 'src/common/enums/enums';
+import { RoleName, UserStatus } from 'src/common/enums/enums';
 import { Role } from 'src/roles/entities/role.entity';
 @Injectable()
 export class AdminService {
@@ -28,14 +29,27 @@ export class AdminService {
     private roleRepository: Repository<Role>,
   ) {}
 
-  async create(createAdminDto: CreateAdminDto) {
-    // Check if email already exists
+  async create(dto: CreateAdminDto) {
     const existingUser = await this.userRepository.findOne({
-      where: { email: createAdminDto.email },
+      where: { email: dto.email },
     });
-
     if (existingUser) {
       throw new ConflictException(ApiResponseMessages.EMAIL_EXISTS);
+    }
+
+    const role = await this.roleRepository.findOne({
+      where: { name: dto.role },
+    });
+    if (!role) {
+      throw new NotFoundException(`Role '${dto.role}' not found`);
+    }
+
+    if (role.name === RoleName.ADMIN) {
+      throw new ConflictException('A user with Admin role cannot be created');
+    }
+
+    if (role.name === RoleName.DHO && !dto.district_id) {
+      throw new ConflictException('District is required for DHO role');
     }
 
     const queryRunner = this.dataSource.createQueryRunner();
@@ -43,51 +57,26 @@ export class AdminService {
     await queryRunner.startTransaction();
 
     try {
-      const {
-        role_id,
-        facility_id,
-        district_id,
-        division_id,
-        uc_id,
-        taluka_id,
-        password,
-        cnic,
-        dob,
-        gender,
-        contact,
-        address,
-        qualifications,
-        specialization,
-        emergency_contact,
-        nationality,
-        religion,
-        ...userData
-      } = createAdminDto;
+      const { role: _roleName, district_id, password, ...userData } = dto;
 
-      // Hash password
       const hashedPassword = await bcrypt.hash(password, 10);
 
-      // Create user with all fields
       const user = this.userRepository.create({
         ...userData,
         password: hashedPassword,
-        role: role_id ? { id: Number(role_id) } : null,
-        facility: facility_id ? { id: Number(facility_id) } : null,
+        role,
         district_id,
-        division_id,
-        uc_id,
-        taluka_id,
+        status: UserStatus.ACTIVE,
       } as DeepPartial<User>);
 
       const savedUser = await queryRunner.manager.save(User, user);
 
       await queryRunner.commitTransaction();
 
-      // Emit socket event to admin roles
       this.socketGateway.emitToRoles(
         [RoleName.ADMIN],
         'user_created',
-        successResponse(savedUser, 'User created successfully by admin', 201),
+        successResponse(savedUser, 'User created successfully', 201),
       );
 
       return successResponse(savedUser, 'User created successfully', 201);

@@ -33,7 +33,7 @@ export class AdminController {
     private readonly adminService: AdminService,
   ) {}
 
-  @Post('/users/create')
+  @Post('/users')
   @UseGuards(JwtAdminAuthGuard)
   @ApiOperation({
     summary: 'Create a new user (Admin)',
