@@ -81,25 +81,11 @@ export class AdminService {
 
       const savedUser = await queryRunner.manager.save(User, user);
 
-      // Create personal info if any personal data provided
-      const personalInfoData = {
-        cnic,
-        dob,
-        gender,
-        contact,
-        address,
-        qualifications,
-        specialization,
-        emergency_contact,
-        nationality,
-        religion,
-      };
-
       await queryRunner.commitTransaction();
 
       // Emit socket event to admin roles
       this.socketGateway.emitToRoles(
-        [RoleName.ADMIN, RoleName.ADMIN],
+        [RoleName.ADMIN],
         'user_created',
         successResponse(savedUser, 'User created successfully by admin', 201),
       );

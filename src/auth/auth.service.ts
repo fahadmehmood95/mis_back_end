@@ -101,6 +101,10 @@ export class AuthService {
       throw new ConflictException('A user with Admin role cannnot be created');
     }
 
+    if (role.name === RoleName.DHO && !dto.district_id) {
+      throw new ConflictException('District is required for DHO role');
+    }
+
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
