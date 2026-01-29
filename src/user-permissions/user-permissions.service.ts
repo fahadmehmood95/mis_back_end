@@ -12,12 +12,10 @@ import { User } from 'src/users/entities/user.entity';
 import {
   defaultUserPayload,
   defaultAdminPayload,
-  defaultRegistrationClerkPayload,
 } from 'src/common/default-payload';
 import { SocketGateway } from 'src/socket/socket.gateway';
-import { RoleName, UserStatus } from 'src/common/enums/enums';
+import { RoleName } from 'src/common/enums/enums';
 
- 
 @Injectable()
 export class UserPermissionsService {
   constructor(
@@ -36,7 +34,7 @@ export class UserPermissionsService {
   ) {}
 
   async create(dto: CreateUserPermissionDto): Promise<UserPermission> {
-    const { userId, status } = dto;
+    const { userId } = dto;
     let { payload } = dto;
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
@@ -100,15 +98,6 @@ export class UserPermissionsService {
           permission: { id: permission.id },
         });
       }
-
-      if (
-        !Object.values(UserStatus).includes(status as unknown as UserStatus)
-      ) {
-        throw new BadRequestException(`Invalid status: ${status}`);
-      }
-
-      user.status = status as unknown as UserStatus;
-      await queryRunner.manager.save(this.userRepository.target, user);
 
       const savedUserPermission = await queryRunner.manager.save(
         this.userPermissionRepository.target,

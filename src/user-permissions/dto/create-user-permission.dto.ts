@@ -22,12 +22,4 @@ export class CreateUserPermissionDto {
   @IsArray()
   @IsObject({ each: true })
   payload: Record<string, any>[];
-
-  @ApiProperty({
-    enum: Status,
-    description: 'Status of the permission',
-    example: Status.APPROVED,
-  })
-  @IsEnum(Status)
-  status: Status;
 }
