@@ -64,8 +64,8 @@ Thumbs.db
 #migration files
 src/migrations
 
-#data-source files
-src/data-source.ts
+# #data-source files
+# src/data-source.ts
 
 #storage files
 /storage
