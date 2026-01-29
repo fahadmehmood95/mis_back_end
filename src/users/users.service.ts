@@ -17,6 +17,7 @@ import { RolePermission } from 'src/role-permisssions/entities/role-permisssion.
 import * as bcrypt from 'bcrypt';
 import { RoleName } from 'src/common/enums/enums';
 import { UpdateUserProfileDto } from './dto/types';
+import { UserListResponseDto } from './dto/user-response.dto';
 import { ApiResponseMessages } from 'src/common/api-messages.constants';
 import { ExceptionUtility } from 'src/common/utils/helper.util';
 
@@ -82,21 +83,17 @@ export class UsersService {
     }
   }
 
-  async findAll(user: any, filters: UserSearchDto): Promise<any> {
+  async findAll(
+    user: any,
+    filters: UserSearchDto,
+  ): Promise<UserListResponseDto> {
     try {
       const currentUserId = user.sub;
 
       const qb = this.usersRepository
         .createQueryBuilder('user')
         .leftJoinAndSelect('user.role', 'role')
-        .leftJoinAndSelect('user.facility', 'facility')
-        .leftJoinAndSelect('user.personalInfo', 'userPersonalInfo')
-        .leftJoinAndSelect('user.userServices', 'userServices')
-        .leftJoinAndSelect('userServices.service', 'services')
-        .leftJoinAndSelect('user.division', 'division')
         .leftJoinAndSelect('user.district', 'district')
-        .leftJoinAndSelect('user.taluka', 'taluka')
-        .leftJoinAndSelect('user.uc', 'uc')
         .leftJoin('user.userPermissions', 'userPermission')
         .leftJoinAndSelect('userPermission.permission', 'permission')
         .where('role.name != :roleName', { roleName: RoleName.ADMIN })
@@ -129,42 +126,12 @@ export class UsersService {
         'user.email',
         'user.status',
         'user.district_id',
-        'user.division_id',
-        'user.taluka_id',
-        'user.uc_id',
         'role.id',
         'role.name',
-        'facility.id',
-        'facility.name',
-        // Location names
-        'division.id',
-        'division.name',
         'district.id',
         'district.name',
-        'taluka.id',
-        'taluka.name',
-        'uc.id',
-        'uc.name',
-        // Personal info
-        'userPersonalInfo.cnic',
-        'userPersonalInfo.dob',
-        'userPersonalInfo.contact',
-        'userPersonalInfo.address',
-        'userPersonalInfo.gender',
-        'userPersonalInfo.qualifications',
-        'userPersonalInfo.specialization',
-        'userPersonalInfo.emergency_contact',
-        'userPersonalInfo.blood_type',
-        'userPersonalInfo.marital_status',
-        'userPersonalInfo.nationality',
-        'userPersonalInfo.religion',
         'userPermission.id',
         'permission.payload',
-        // ✅ UserService junction table (includes created_at)
-        'userServices', // This will include ALL columns from UserService
-        // ✅ Service details (NO created_at here)
-        'services.id',
-        'services.name',
       ]);
 
       const skip = (filters.page - 1) * filters.limit;
@@ -183,7 +150,7 @@ export class UsersService {
         count,
       );
     } catch (error) {
-      console.error('Error fetching users:', error); // ✅ See the actual error
+      console.error('Error fetching users:', error);
       throw new InternalServerErrorException('Failed to fetch users');
     }
   }
@@ -191,10 +158,7 @@ export class UsersService {
   async findByEmail(email: string) {
     return this.usersRepository.findOne({
       where: { email },
-      relations: [        
-        'role',
-        'userPermissions.permission',
-      ],
+      relations: ['role', 'userPermissions.permission'],
     });
   }
 

@@ -20,6 +20,7 @@ import {
 import { JwtAdminAuthGuard } from 'src/auth/jwt-admin-auth.guard';
 import { UserSearchDto } from 'src/users/dto/search-user.dto';
 import { UpdateUserDto } from 'src/users/dto/update-user.dto';
+import { UserListResponseDto } from 'src/users/dto/user-response.dto';
 import { User } from 'src/users/entities/user.entity';
 import { UsersService } from 'src/users/users.service';
 import { CreateAdminDto } from './dto/create-admin.dto';
@@ -49,13 +50,21 @@ export class AdminController {
     return this.adminService.create(createAdminDto);
   }
 
-  @Get('/users/get')
+  @Get('/users')
   @UseGuards(JwtAdminAuthGuard)
   @ApiOperation({
     summary: 'Get all users',
     description: 'Retrieves a list of all users with optional filters.',
   })
-  findAll(@Request() req: any, @Query() filters: UserSearchDto): Promise<void> {
+  @ApiResponse({
+    status: 200,
+    description: 'Users fetched successfully',
+    type: UserListResponseDto,
+  })
+  findAll(
+    @Request() req: any,
+    @Query() filters: UserSearchDto,
+  ): Promise<UserListResponseDto> {
     return this.usersService.findAll(req.user, filters);
   }
 

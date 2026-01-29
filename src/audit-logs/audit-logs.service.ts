@@ -20,13 +20,12 @@ export class AuditLogsService {
     paginationDto: AuditLogsPaginationDto,
   ): Promise<AuditLogsResponseDto> {
     try {
-      const { page, limit, email, facilityId } = paginationDto;
+      const { page, limit, email } = paginationDto;
       const skip = (page - 1) * limit;
 
       const queryBuilder = this.auditLogRepository
         .createQueryBuilder('auditLog')
         .leftJoin('auditLog.user', 'user')
-        .leftJoinAndSelect('auditLog.facility', 'facility')
         .addSelect([
           'user.id',
           'user.first_name',
@@ -39,12 +38,6 @@ export class AuditLogsService {
 
       if (email) {
         queryBuilder.andWhere('user.email = :email', { email });
-      }
-
-      if (facilityId) {
-        queryBuilder.andWhere('auditLog.facilityId = :facilityId', {
-          facilityId,
-        });
       }
 
       const [data, count] = await queryBuilder.getManyAndCount();

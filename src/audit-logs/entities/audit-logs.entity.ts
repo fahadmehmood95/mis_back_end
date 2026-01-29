@@ -21,13 +21,6 @@ export class AuditLog {
   @JoinColumn({ name: 'user_id' })
   user: User;
 
-  @Column({ name: 'facility_id', type: 'int', nullable: true })
-  facilityId: number;
-
-  @ManyToOne(() => Facility, { eager: true })
-  @JoinColumn({ name: 'facility_id' })
-  facility: Facility;
-
   @Column({ type: 'varchar', length: 10 })
   method: string; // required
 

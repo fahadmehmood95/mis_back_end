@@ -15,7 +15,7 @@ export class AuditLogsController {
   @ApiOperation({
     summary: 'Get all audit logs with pagination and filtering',
     description:
-      'Retrieves a paginated list of all audit logs ordered by creation date. Can be filtered by user email and facility ID.',
+      'Retrieves a paginated list of all audit logs ordered by creation date. Can be filtered by user email',
   })
   @ApiQuery({
     name: 'page',
@@ -34,12 +34,6 @@ export class AuditLogsController {
     required: false,
     type: String,
     description: 'Filter by user email',
-  })
-  @ApiQuery({
-    name: 'facilityId',
-    required: false,
-    type: Number,
-    description: 'Filter by facility ID',
   })
   @ApiResponse({
     status: 200,
@@ -63,16 +57,7 @@ export class AuditLogsController {
                   email: { type: 'string', example: 'admin@example.com' },
                 },
               },
-              facilityId: { type: 'number', nullable: true, example: 1 },
-              facility: {
-                type: 'object',
-                nullable: true,
-                properties: {
-                  id: { type: 'number', example: 1 },
-                  name: { type: 'string', example: 'Central Hospital' },
-                  code: { type: 'string', example: 'CH001' },
-                },
-              },
+
               method: { type: 'string', example: 'GET' },
               route: { type: 'string', example: '/api/users' },
               body: { type: 'object', nullable: true, example: null },

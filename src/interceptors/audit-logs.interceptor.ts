@@ -39,7 +39,6 @@ export class AuditLogsInterceptor implements NestInterceptor {
         tap(async () => {
           await this.repo.save({
             userId: user?.sub ?? null,
-            facilityId: user?.facilityId ?? null,
             method: req.method,
             route: req.originalUrl,
             body: req.body,
