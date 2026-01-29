@@ -42,8 +42,7 @@ export class JwtAdminAuthGuard implements CanActivate {
           'userPermissions',
           'userPermissions.permission',
           'role',
-          'facility',
-          'facility.district',
+          'district',
         ],
       });
 

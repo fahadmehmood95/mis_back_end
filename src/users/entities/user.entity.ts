@@ -7,6 +7,7 @@ import {
   OneToOne,
   DeleteDateColumn,
 } from 'typeorm';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from '../../roles/entities/role.entity';
 import { UserPermission } from '../../user-permissions/entities/user-permission.entity';
 import { District } from 'src/districts/entities/district.entity';
@@ -14,36 +15,53 @@ import { UserStatus } from 'src/common/enums/enums';
 
 @Entity('mis_users')
 export class User {
+  @ApiProperty({ example: 1, description: 'Unique identifier' })
   @PrimaryGeneratedColumn()
   id: number;
 
+  @ApiProperty({ example: 'John', description: 'First name of the user' })
   @Column({ length: 255 })
   first_name: string;
 
+  @ApiProperty({ example: 'Doe', description: 'Last name of the user' })
   @Column({ length: 255 })
   last_name: string;
 
+  @ApiProperty({ example: 'john@example.com', description: 'Email address' })
   @Column({ length: 255, unique: true })
   email: string;
 
   @Column({ length: 255 })
   password: string;
 
+  @ApiPropertyOptional({ type: () => Role, description: 'User role' })
   @ManyToOne(() => Role, (role) => role.users, { nullable: true })
   @JoinColumn({ name: 'role_id' })
   role: Role;
+
+  @ApiPropertyOptional({
+    type: () => UserPermission,
+    description: 'User permissions',
+  })
   @OneToOne(() => UserPermission, (userPermission) => userPermission.user, {
     cascade: true,
   })
   userPermissions: UserPermission;
 
+  @ApiPropertyOptional({ type: () => District, description: 'User district' })
   @ManyToOne(() => District, { nullable: true })
   @JoinColumn({ name: 'district_id' })
   district: District | null;
 
+  @ApiPropertyOptional({ example: 1, description: 'District ID' })
   @Column({ nullable: true })
   district_id: number | null;
 
+  @ApiProperty({
+    enum: UserStatus,
+    example: UserStatus.PENDING,
+    description: 'User status',
+  })
   @Column({
     type: 'enum',
     enum: UserStatus,
@@ -54,9 +72,17 @@ export class User {
   @Column({ type: 'text', nullable: true })
   access_token: string | null;
 
+  @ApiProperty({
+    example: '2024-01-01T00:00:00Z',
+    description: 'Creation timestamp',
+  })
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   created_at: Date;
 
+  @ApiProperty({
+    example: '2024-01-01T00:00:00Z',
+    description: 'Last update timestamp',
+  })
   @Column({
     type: 'timestamp',
     default: () => 'CURRENT_TIMESTAMP',
@@ -64,6 +90,7 @@ export class User {
   })
   updated_at: Date;
 
+  @ApiPropertyOptional({ example: null, description: 'Deletion timestamp' })
   @DeleteDateColumn({ type: 'timestamp', nullable: true })
   deleted_at: Date;
 }
