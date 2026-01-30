@@ -81,7 +81,9 @@ export class AdminService {
 
       return successResponse(savedUser, 'User created successfully', 201);
     } catch (e) {
-      await queryRunner.rollbackTransaction();
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
       this.logger.error(`User creation failed: ${e.message}`);
       throw new InternalServerErrorException(
         'User creation failed. Please try again.',

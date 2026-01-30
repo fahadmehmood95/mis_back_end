@@ -132,7 +132,9 @@ export class AuthService {
       );
       return successResponse(savedUser, 'User registered successfully', 201);
     } catch (e) {
-      await queryRunner.rollbackTransaction();
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
       this.logger.error(`Registration failed: ${e.message}`);
       throw new InternalServerErrorException(
         'Registration failed. Please try again.',
