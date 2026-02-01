@@ -7,6 +7,7 @@ import * as cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { ACCESS_TOKEN, ADMIN_ACCESS_TOKEN } from './common/app.constants';
+import { ensureUploadDirs } from './common/uploads/ensure-upload-dirs';
 
 dotenv.config();
 
@@ -75,7 +76,7 @@ async function bootstrap() {
       withCredentials: true,
     },
   });
-
+  ensureUploadDirs();
   await app.listen(process.env.APP_PORT ?? 3000);
 }
 bootstrap();

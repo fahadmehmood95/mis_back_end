@@ -22,6 +22,8 @@ import { SocketModule } from './socket/socket.module';
 import { LoggerModule } from 'nestjs-pino';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { AdminModule } from './admin/admin.module';
+import { VendorModule } from './vendor/vendor.module';
+import { PmiModule } from './pmi/pmi.module';
 
 dotenv.config();
 const dataSource = createDataSource();
@@ -65,6 +67,8 @@ const dataSource = createDataSource();
     SocketModule,
     AuditLogsModule,
     AdminModule,
+    VendorModule,
+    PmiModule,
   ],
   controllers: [AppController],
   providers: [AppService],

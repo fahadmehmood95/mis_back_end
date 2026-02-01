@@ -1,1 +1,7 @@
-npx lint-staged
+#!/bin/sh
+
+# Husky hooks don't load your shell profile, so nvm isn't available.
+# Add your nvm Node to PATH explicitly:
+export PATH="$HOME/.nvm/versions/node/v20.19.0/bin:$PATH"
+
+lint-staged

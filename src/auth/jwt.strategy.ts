@@ -7,6 +7,10 @@ import { ACCESS_TOKEN } from 'src/common/app.constants';
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor() {
     console.log('JwtStrategy initialized');
+    const JWT_SECRET =
+      process.env.JWT_ACCESS_SECRET ||
+      process.env.JWT_SECRET ||
+      'dev_jwt_secret';
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
         (req: Request & { cookies?: any }) => {
@@ -14,7 +18,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         },
       ]),
       ignoreExpiration: false,
-      secretOrKey: 'secretKey',
+      secretOrKey: JWT_SECRET,
     });
   }
 
