@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { DeepPartial, ObjectLiteral, Repository } from 'typeorm';
+import { randomBytes } from 'crypto';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class ServiceUtility {
@@ -104,6 +106,19 @@ export class ServiceUtility {
     }
     date.setHours(0, 0, 0, 0);
     return date;
+  }
+
+  public async generateRandomPassword(): Promise<{
+    rawPassword: string;
+    hashedPassword: string;
+  }> {
+    const rawPassword = randomBytes(10).toString('hex');
+    const hashedPassword = await bcrypt.hash(rawPassword, 12);
+
+    return {
+      rawPassword,
+      hashedPassword,
+    };
   }
 
   public mapDtoToEntityData(dtoData: any): any {

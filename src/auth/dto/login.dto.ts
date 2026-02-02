@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { User } from 'src/users/entities/user.entity';
 
 export class LoginDto {
-  @ApiProperty({ example: 'sba@emr.com', description: 'User email address' })
+  @ApiProperty({ example: 'admin@mis.com', description: 'User email address' })
   @IsEmail()
   @MaxLength(255)
   email: string;

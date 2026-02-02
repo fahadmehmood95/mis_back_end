@@ -94,3 +94,5 @@ yarn.lock
 .scannerwork/
 
 ormconfig.json
+
+/uploads
