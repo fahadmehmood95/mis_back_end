@@ -76,7 +76,9 @@ export class UsersService {
 
       return successResponse(savedUser, 'User created successfully', 201);
     } catch (error) {
-      await queryRunner.rollbackTransaction();
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
       return errorResponse('Failed to create user', 400, error.message);
     } finally {
       await queryRunner.release();

@@ -12,12 +12,10 @@ import { User } from 'src/users/entities/user.entity';
 import {
   defaultUserPayload,
   defaultAdminPayload,
-  defaultRegistrationClerkPayload,
 } from 'src/common/default-payload';
 import { SocketGateway } from 'src/socket/socket.gateway';
-import { RoleName, UserStatus } from 'src/common/enums/enums';
+import { RoleName } from 'src/common/enums/enums';
 
- 
 @Injectable()
 export class UserPermissionsService {
   constructor(
@@ -36,7 +34,7 @@ export class UserPermissionsService {
   ) {}
 
   async create(dto: CreateUserPermissionDto): Promise<UserPermission> {
-    const { userId, status } = dto;
+    const { userId } = dto;
     let { payload } = dto;
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
@@ -61,11 +59,10 @@ export class UserPermissionsService {
       const roleId = user.role?.id;
       const roleName = user.role?.name;
 
-      const isAdmin = [RoleName.ADMIN].includes(roleName);
-
-      payload = isAdmin
-        ? [...defaultAdminPayload, ...payload]
-        : [...defaultUserPayload, ...payload];
+      payload =
+        roleName === RoleName.ADMIN.toString()
+          ? [...defaultAdminPayload, ...payload]
+          : [...defaultUserPayload, ...payload];
 
       const existing = await queryRunner.manager.findOne(
         this.userPermissionRepository.target,
@@ -101,15 +98,6 @@ export class UserPermissionsService {
         });
       }
 
-      if (
-        !Object.values(UserStatus).includes(status as unknown as UserStatus)
-      ) {
-        throw new BadRequestException(`Invalid status: ${status}`);
-      }
-
-      user.status = status as unknown as UserStatus;
-      await queryRunner.manager.save(this.userRepository.target, user);
-
       const savedUserPermission = await queryRunner.manager.save(
         this.userPermissionRepository.target,
         userPermission,
@@ -117,20 +105,16 @@ export class UserPermissionsService {
       await queryRunner.commitTransaction();
       const updatedUser = await this.userRepository.findOne({
         where: { id: userId },
-        relations: [
-          'userPermissions',
-          'userPermissions.permission',
-          'role',
-          'facility',
-          'services',
-        ],
+        relations: ['userPermissions', 'userPermissions.permission', 'role'],
       });
       this.socketGateway.emitToUser(userId, 'user_updated', {
         user: updatedUser,
       });
       return savedUserPermission;
     } catch (err) {
-      await queryRunner.rollbackTransaction();
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
       console.error('Transaction failed:', err);
       throw err;
     } finally {

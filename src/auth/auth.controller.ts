@@ -96,17 +96,6 @@ export class AuthController {
     }
   }
 
-  @Post('register')
-  @ApiOperation({
-    summary: 'Register a new user',
-    description: 'Registers a new user account using the provided information.',
-  })
-  @ApiBody({ type: RegisterDto })
-  @ApiResponse({ status: 201, description: 'User registered successfully.' })
-  async register(@Body(new ValidationPipe()) registerDto: RegisterDto) {
-    return this.authService.register(registerDto);
-  }
-
   @Post('logout/:id')
   @UseGuards(JwtOrAuthGuard)
   @ApiOperation({
