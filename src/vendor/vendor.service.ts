@@ -4,6 +4,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { DataSource, Repository } from 'typeorm';
 import { unlink } from 'fs/promises';
@@ -17,6 +18,8 @@ import { MailService } from 'src/common/mail/mail.service';
 import { ServiceUtility } from 'src/common/utils/service-utils.common';
 import { GetVendorsFiltersDto } from './dto/get-vendors-filters.dto';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Role } from 'src/roles/entities/role.entity';
+import { RoleName } from 'src/common/enums/enums';
 
 @Injectable()
 export class VendorService {
@@ -29,6 +32,9 @@ export class VendorService {
 
     @InjectRepository(MisVendor)
     private readonly vendorRepo: Repository<MisVendor>,
+
+    @InjectRepository(Role)
+    private readonly roleRepo: Repository<Role>,
   ) {}
 
   async createVendor(dto: CreateVendorDto, document: Express.Multer.File) {
@@ -50,12 +56,23 @@ export class VendorService {
     let savedVendor: MisVendor;
     let savedDoc: MisVendorDocs;
 
+    const role = await this.roleRepo.findOne({
+      where: {
+        name: RoleName.VENDOR,
+      },
+    });
+
+    if (!role) {
+      throw new NotFoundException('Role for vendor not found');
+    }
+
     try {
       const user = queryRunner.manager.create(User, {
         first_name: dto.firstName,
         last_name: dto.lastName,
         email: dto.email,
         password: hashedPassword,
+        role: role,
       });
       savedUser = await queryRunner.manager.save(User, user);
       const vendor = queryRunner.manager.create(MisVendor, {

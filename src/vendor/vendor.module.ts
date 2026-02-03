@@ -7,14 +7,18 @@ import { User } from '../users/entities/user.entity';
 import { MisVendor } from './entities/vendor.entity';
 import { MisVendorDocs } from './entities/vendorDocs.entity';
 import { ServiceUtility } from 'src/common/utils/service-utils.common';
+import { JwtPmiOrAdminAuthGuard } from 'src/auth/guards/jwt-pmi-or-admin.guard';
+import { AuthModule } from 'src/auth/auth.module';
+import { Role } from 'src/roles/entities/role.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, MisVendor, MisVendorDocs]),
+    TypeOrmModule.forFeature([User, MisVendor, MisVendorDocs, Role]),
     MailModule,
+    AuthModule,
   ],
   controllers: [VendorController],
-  providers: [VendorService, ServiceUtility],
+  providers: [VendorService, ServiceUtility, JwtPmiOrAdminAuthGuard],
   exports: [VendorService],
 })
 export class VendorModule {}
