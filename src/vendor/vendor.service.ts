@@ -4,8 +4,9 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { unlink } from 'fs/promises';
 import * as path from 'path';
 
@@ -15,6 +16,10 @@ import { MisVendor } from './entities/vendor.entity';
 import { MisVendorDocs } from './entities/vendorDocs.entity';
 import { MailService } from 'src/common/mail/mail.service';
 import { ServiceUtility } from 'src/common/utils/service-utils.common';
+import { GetVendorsFiltersDto } from './dto/get-vendors-filters.dto';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Role } from 'src/roles/entities/role.entity';
+import { RoleName } from 'src/common/enums/enums';
 
 @Injectable()
 export class VendorService {
@@ -24,6 +29,12 @@ export class VendorService {
     private readonly dataSource: DataSource,
     private readonly mailService: MailService,
     private readonly serviceUtility: ServiceUtility,
+
+    @InjectRepository(MisVendor)
+    private readonly vendorRepo: Repository<MisVendor>,
+
+    @InjectRepository(Role)
+    private readonly roleRepo: Repository<Role>,
   ) {}
 
   async createVendor(dto: CreateVendorDto, document: Express.Multer.File) {
@@ -45,12 +56,23 @@ export class VendorService {
     let savedVendor: MisVendor;
     let savedDoc: MisVendorDocs;
 
+    const role = await this.roleRepo.findOne({
+      where: {
+        name: RoleName.VENDOR,
+      },
+    });
+
+    if (!role) {
+      throw new NotFoundException('Role for vendor not found');
+    }
+
     try {
       const user = queryRunner.manager.create(User, {
         first_name: dto.firstName,
         last_name: dto.lastName,
         email: dto.email,
         password: hashedPassword,
+        role: role,
       });
       savedUser = await queryRunner.manager.save(User, user);
       const vendor = queryRunner.manager.create(MisVendor, {
@@ -119,6 +141,62 @@ export class VendorService {
       document: {
         name: savedDoc.documentName,
         path: savedDoc.documentPath,
+      },
+    };
+  }
+
+  async getVendorsWithFilters(filters: GetVendorsFiltersDto) {
+    const {
+      taxNtnNo,
+      firstName,
+      lastName,
+      email,
+      licenseRegistrationNo,
+      page = 1,
+      limit = 20,
+    } = filters;
+
+    const qb = this.vendorRepo
+      .createQueryBuilder('v')
+      .leftJoinAndSelect('v.documents', 'd');
+
+    if (taxNtnNo) {
+      qb.andWhere('v.taxNtnNo ILIKE :taxNtnNo', { taxNtnNo: `%${taxNtnNo}%` });
+    }
+
+    if (firstName) {
+      qb.andWhere('v.firstName ILIKE :firstName', {
+        firstName: `%${firstName}%`,
+      });
+    }
+
+    if (lastName) {
+      qb.andWhere('v.lastName ILIKE :lastName', { lastName: `%${lastName}%` });
+    }
+
+    if (email) {
+      qb.andWhere('v.email ILIKE :email', { email: `%${email}%` });
+    }
+
+    if (licenseRegistrationNo) {
+      qb.andWhere('v.licenseRegistrationNo ILIKE :licenseRegistrationNo', {
+        licenseRegistrationNo: `%${licenseRegistrationNo}%`,
+      });
+    }
+
+    qb.orderBy('v.id', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
       },
     };
   }
