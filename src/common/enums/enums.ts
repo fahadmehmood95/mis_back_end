@@ -17,3 +17,40 @@ export enum Gender {
   FEMALE = 'Female',
   OTHER = 'Other',
 }
+
+export enum MedicineCategories {
+  ANALGESIC = 'Analgesic',
+  ANTIBIOTIC = 'Antibiotic',
+  ANTIBIOTIC_CREAM = 'Antibiotic Cream',
+  ANTIHISTAMINE = 'Antihistamine',
+  ANTIMALARIAL = 'Antimalarial',
+  ANTIPARASITIC = 'Antiparasitic',
+  ANTISEPTIC = 'Antiseptic',
+  ANTIVENOM = 'Antivenom',
+  BRONCHODILATOR = 'Bronchodilator',
+  ELECTROLYTE = 'Electrolyte',
+  EMERGENCY = 'Emergency',
+  GYNECOLOGY = 'Gynecology',
+  IV_FLUID = 'IV Fluid',
+  STEROID = 'Steroid',
+  SUPPLEMENT = 'Supplement',
+  VACCINE = 'Vaccine',
+  SHORT_TERM = 'Short term',
+  LARC = 'LARC',
+}
+
+export enum MedicineUnit {
+  TABLET = 'Tablet',
+  CAPSULE = 'Capsule',
+  INJECTION = 'Injection',
+  SACHET = 'Sachet',
+  SYRUP = 'Syrup',
+  BOTTLE = 'Bottle',
+  CREAM = 'Cream',
+  CONDOM = 'Condom',
+  PILL = 'Pill',
+  IUD = 'Iud',
+  IMPLANT = 'Implant',
+  IV_INFUSION = 'IV Infusion',
+  NEBULES = 'Nebules',
+}
