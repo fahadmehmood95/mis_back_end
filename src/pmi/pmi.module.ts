@@ -8,9 +8,14 @@ import { MisVendorDocs } from '../vendor/entities/vendorDocs.entity';
 import { VendorModule } from 'src/vendor/vendor.module';
 import { MailModule } from 'src/common/mail/mail.module';
 import { ServiceUtility } from 'src/common/utils/service-utils.common';
+import { Role } from 'src/roles/entities/role.entity';
 
 @Module({
-  imports: [VendorModule, MailModule],
+  imports: [
+    TypeOrmModule.forFeature([MisVendor, Role]),
+    VendorModule,
+    MailModule,
+  ],
   controllers: [PmiController],
   providers: [VendorService, ServiceUtility],
 })
