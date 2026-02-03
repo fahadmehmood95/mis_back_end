@@ -24,6 +24,7 @@ import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { AdminModule } from './admin/admin.module';
 import { VendorModule } from './vendor/vendor.module';
 import { PmiModule } from './pmi/pmi.module';
+import { MedicineModule } from './medicine/medicine.module';
 
 dotenv.config();
 const dataSource = createDataSource();
@@ -69,6 +70,7 @@ const dataSource = createDataSource();
     AdminModule,
     VendorModule,
     PmiModule,
+    MedicineModule,
   ],
   controllers: [AppController],
   providers: [AppService],
