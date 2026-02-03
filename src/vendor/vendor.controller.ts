@@ -5,15 +5,24 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
+  UseGuards,
+  Get,
+  Query,
 } from '@nestjs/common';
-import { ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 
 import { VendorService } from './vendor.service';
-import { CreateVendorDto } from './dto/create-vendor.dto';
-import { VendorDocInterceptor } from 'src/common/uploads/file-interceptors';
+import { GetVendorsFiltersDto } from './dto/get-vendors-filters.dto';
 
 @ApiTags('Vendor')
 @Controller('vendor')
 export class VendorController {
   constructor(private readonly vendorService: VendorService) {}
+
+  @Get('/')
+  @UseGuards()
+  @ApiBearerAuth()
+  async getVendorsWithFilters(@Query() filters: GetVendorsFiltersDto) {
+    return this.vendorService.getVendorsWithFilters(filters);
+  }
 }

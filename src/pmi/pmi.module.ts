@@ -10,7 +10,7 @@ import { MailModule } from 'src/common/mail/mail.module';
 import { ServiceUtility } from 'src/common/utils/service-utils.common';
 
 @Module({
-  imports: [VendorModule, MailModule],
+  imports: [TypeOrmModule.forFeature([MisVendor]), VendorModule, MailModule],
   controllers: [PmiController],
   providers: [VendorService, ServiceUtility],
 })
