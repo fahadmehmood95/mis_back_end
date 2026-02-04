@@ -1,7 +1,7 @@
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { MisVendorDocs } from './vendorDocs.entity';
 
-@Entity({ name: 'mis_vendor' })
+@Entity({ name: 'mis_vendor_details' })
 export class MisVendor {
   @PrimaryGeneratedColumn()
   id: number;
