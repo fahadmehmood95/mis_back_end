@@ -1,20 +1,30 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, Unique } from 'typeorm';
 import { BaseEntityInfo } from 'src/common/common.entities';
 
 @Entity('mis_vendor_medicines')
+@Unique(['medicineId', 'variantId', 'contractYear'])
 export class VendorMedicine extends BaseEntityInfo {
-    @PrimaryGeneratedColumn()
-    id: number;
+  @PrimaryGeneratedColumn()
+  id: number;
 
-    @Column({ name: 'mis_user_id', type: 'int' })
-    userId: number;
+  @Column({ name: 'mis_user_id', type: 'int' })
+  userId: number;
 
-    @Column({ name: 'medicine_id', type: 'int' })
-    medicineId: number;
+  @Column({ name: 'medicine_id', type: 'int' })
+  medicineId: number;
 
-    @Column({ type: 'int' })
-    count: number;
+  @Column({ name: 'medicine_variant_id', type: 'int' })
+  variantId: number;
 
-    @Column({ name: 'unit_price', type: 'float' })
-    unitPrice: number;
+  @Column({ name: 'unit_price', type: 'float' })
+  unitPrice: number;
+
+  @Column({ name: 'contract_year', type: 'int' })
+  contractYear: number;
+
+  @Column({ name: 'contract_start_date', type: 'date' })
+  contractStartDate: Date;
+
+  @Column({ name: 'contract_end_date', type: 'date' })
+  contractEndDate: Date;
 }
