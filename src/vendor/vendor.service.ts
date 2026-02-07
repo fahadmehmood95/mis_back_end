@@ -6,7 +6,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, Not, QueryRunner, Repository } from 'typeorm';
 import { unlink } from 'fs/promises';
 import * as path from 'path';
 
@@ -34,11 +34,16 @@ export class VendorService {
     @InjectRepository(MisVendor)
     private readonly vendorRepo: Repository<MisVendor>,
 
+    @InjectRepository(User)
+    private readonly usersRepo: Repository<User>,
+
     @InjectRepository(Role)
     private readonly roleRepo: Repository<Role>,
   ) {}
 
   async createVendor(dto: CreateVendorDto, document: Express.Multer.File) {
+    await this.validatePayload(dto);
+
     if (!document?.path) {
       throw new BadRequestException('Uploaded document has no storage path');
     }
@@ -101,9 +106,6 @@ export class VendorService {
     } catch (err: any) {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
-      }
-      if (err?.code === '23505' && err?.detail?.includes('email')) {
-        throw new ConflictException('A vendor with this email already exists');
       }
 
       await this.safeUnlink(absPath);
@@ -218,6 +220,8 @@ export class VendorService {
     dto: UpdateVendorDto,
     document?: Express.Multer.File,
   ) {
+    await this.validatePayload(dto);
+
     if (document && !document.path) {
       throw new BadRequestException('Uploaded document has no storage path');
     }
@@ -261,20 +265,8 @@ export class VendorService {
           await queryRunner.manager.save(User, user);
         }
       }
-
       if (document) {
-        const absPath = document.path.replace(/\\/g, '/');
-        newlyUploadedAbsPath = absPath;
-
-        const documentPathForDb = this.toUploadsRelative(absPath);
-
-        const doc = queryRunner.manager.create(MisVendorDocs, {
-          vendor,
-          documentName: document.originalname,
-          documentPath: documentPathForDb,
-        });
-
-        savedDoc = await queryRunner.manager.save(MisVendorDocs, doc);
+        savedDoc = await this.attachDocument(queryRunner, vendor, document);
       }
 
       await queryRunner.commitTransaction();
@@ -316,6 +308,24 @@ export class VendorService {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  private async attachDocument(
+    queryRunner: QueryRunner,
+    vendor: MisVendor,
+    document: Express.Multer.File,
+  ): Promise<MisVendorDocs> {
+    const absPath = document.path.replace(/\\/g, '/');
+
+    const documentPathForDb = this.toUploadsRelative(absPath);
+
+    const doc = queryRunner.manager.create(MisVendorDocs, {
+      vendor,
+      documentName: document.originalname,
+      documentPath: documentPathForDb,
+    });
+
+    return queryRunner.manager.save(MisVendorDocs, doc);
   }
 
   async deleteVendorDocs(vendorId: number, docId?: number) {
@@ -380,12 +390,6 @@ export class VendorService {
       for (const abs of absPathsToDelete) {
         await this.safeUnlink(abs);
       }
-
-      return {
-        message: docId ? 'Vendor doc deleted' : 'Vendor docs deleted',
-        vendor_id: vendorId,
-        deleted_count: docs.length,
-      };
     } catch (err: any) {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
@@ -398,6 +402,24 @@ export class VendorService {
       throw err;
     } finally {
       await queryRunner.release();
+    }
+  }
+
+  private async validatePayload(dto: UpdateVendorDto): Promise<void> {
+    if (!dto || Object.keys(dto).length === 0) {
+      throw new BadRequestException('No fields provided to update');
+    }
+
+    if (dto.email) {
+      const existingUser = await this.usersRepo.findOne({
+        where: {
+          email: dto.email,
+        },
+      });
+
+      if (existingUser) {
+        throw new ConflictException('Email is already in use');
+      }
     }
   }
 }

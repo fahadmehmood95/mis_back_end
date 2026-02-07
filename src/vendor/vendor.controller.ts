@@ -79,15 +79,11 @@ export class VendorController {
   })
   @UseInterceptors(VendorDocInterceptor())
   async updateVendor(
-    @Param('vendorId') vendorId: string,
+    @Param('vendorId') vendorId: number,
     @Body() dto: UpdateVendorDto,
     @UploadedFile() document?: Express.Multer.File,
   ) {
-    const vid = Number(vendorId);
-    if (Number.isNaN(vid))
-      throw new BadRequestException('vendorId must be a number');
-
-    return this.vendorService.updateVendor(vid, dto, document);
+    return this.vendorService.updateVendor(vendorId, dto, document);
   }
 
   @Delete('/:vendorId/docs')
