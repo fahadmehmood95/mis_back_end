@@ -211,4 +211,19 @@ export class VendorService {
     if (i >= 0) return absPath.slice(i + 1);
     return path.posix.join('uploads', path.posix.basename(absPath));
   }
+
+  async getVendorById(vendorId: number): Promise<MisVendor> {
+    const vendor = await this.vendorRepo.findOne({
+      where: { id: vendorId },
+      relations: {
+        documents: true,
+      },
+    });
+
+    if (!vendor) {
+      throw new NotFoundException(`Vendor with id ${vendorId} not found`);
+    }
+
+    return vendor;
+  }
 }
