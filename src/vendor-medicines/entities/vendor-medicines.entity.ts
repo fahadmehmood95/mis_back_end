@@ -19,8 +19,8 @@ export class VendorMedicine extends BaseEntityInfo {
   @Column({ name: 'unit_price', type: 'float' })
   unitPrice: number;
 
-  @Column({ name: 'contract_year', type: 'int' })
-  contractYear: number;
+  @Column({ name: 'contract_year', type: 'varchar' })
+  contractYear: string;
 
   @Column({ name: 'contract_start_date', type: 'date' })
   contractStartDate: Date;
