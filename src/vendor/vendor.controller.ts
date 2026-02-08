@@ -1,6 +1,5 @@
 import {
   Controller,
-  Post,
   Body,
   UseInterceptors,
   UploadedFile,
@@ -8,7 +7,6 @@ import {
   UseGuards,
   Get,
   Query,
-  UploadedFiles,
   Put,
   Param,
   Delete,
@@ -26,7 +24,6 @@ import { VendorService } from './vendor.service';
 import { GetVendorsFiltersDto } from './dto/get-vendors-filters.dto';
 import { JwtPmiAuthGuard } from 'src/auth/guards/jwt-pmi-auth.guard';
 import { JwtPmiOrAdminAuthGuard } from 'src/auth/guards/jwt-pmi-or-admin.guard';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorDocInterceptor } from 'src/common/uploads/file-interceptors';
 
