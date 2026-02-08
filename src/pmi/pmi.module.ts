@@ -12,7 +12,7 @@ import { Role } from 'src/roles/entities/role.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([MisVendor, Role]),
+    TypeOrmModule.forFeature([MisVendor, Role, User]),
     VendorModule,
     MailModule,
   ],
