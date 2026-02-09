@@ -422,4 +422,19 @@ export class VendorService {
       }
     }
   }
+
+  async getVendorById(vendorId: number): Promise<MisVendor> {
+    const vendor = await this.vendorRepo.findOne({
+      where: { id: vendorId },
+      relations: {
+        documents: true,
+      },
+    });
+
+    if (!vendor) {
+      throw new NotFoundException(`Vendor with id ${vendorId} not found`);
+    }
+
+    return vendor;
+  }
 }

@@ -10,6 +10,7 @@ import {
   Put,
   Param,
   Delete,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -26,6 +27,7 @@ import { JwtPmiAuthGuard } from 'src/auth/guards/jwt-pmi-auth.guard';
 import { JwtPmiOrAdminAuthGuard } from 'src/auth/guards/jwt-pmi-or-admin.guard';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorDocInterceptor } from 'src/common/uploads/file-interceptors';
+import { MisVendor } from './entities/vendor.entity';
 
 @ApiTags('Vendor')
 @Controller('vendor')
@@ -108,5 +110,15 @@ export class VendorController {
     }
 
     return this.vendorService.deleteVendorDocs(vid, parsedDocId);
+  }
+
+  @Get('/:vendorId')
+  @UseGuards(JwtPmiOrAdminAuthGuard)
+  @ApiBearerAuth()
+  @ApiParam({ name: 'vendorId', type: Number, required: true, example: 1 })
+  async getVendorById(
+    @Param('vendorId', ParseIntPipe) vendorId: number,
+  ): Promise<MisVendor> {
+    return this.vendorService.getVendorById(vendorId);
   }
 }
