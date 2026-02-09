@@ -220,7 +220,7 @@ export class VendorService {
     dto: UpdateVendorDto,
     document?: Express.Multer.File,
   ) {
-    await this.validatePayload(dto);
+    await this.validatePayload(dto, vendorId);
 
     if (document && !document.path) {
       throw new BadRequestException('Uploaded document has no storage path');
@@ -398,21 +398,26 @@ export class VendorService {
     }
   }
 
-  private async validatePayload(dto: UpdateVendorDto): Promise<void> {
+  private async validatePayload(
+    dto: UpdateVendorDto | CreateVendorDto,
+    vendorId?: number,
+  ): Promise<void> {
     if (!dto || Object.keys(dto).length === 0) {
-      throw new BadRequestException('No fields provided to update');
+      throw new BadRequestException('No fields provided');
     }
 
-    if (dto.email) {
-      const existingUser = await this.usersRepo.findOne({
-        where: {
-          email: dto.email,
-        },
-      });
+    const email = dto.email?.trim().toLowerCase();
+    if (!email) return;
 
-      if (existingUser) {
-        throw new ConflictException('Email is already in use');
-      }
+    const where = vendorId ? { email, id: Not(vendorId) } : { email };
+
+    const existingVendor = await this.vendorRepo.findOne({
+      where,
+      select: ['id', 'email'],
+    });
+
+    if (existingVendor) {
+      throw new ConflictException('Email is already in use');
     }
   }
 

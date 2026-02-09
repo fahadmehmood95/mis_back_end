@@ -1,5 +1,5 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class UpdateVendorDto {
   @ApiProperty({ example: '42101-9876543-2' })
@@ -37,9 +37,8 @@ export class UpdateVendorDto {
   @IsNotEmpty()
   phoneNumber: string;
 
-  @ApiPropertyOptional({ example: 'ali.raza@starlinetraders.pk' })
+  @ApiProperty({ example: 'ali.raza@starlinetraders.pk' })
   @IsEmail()
-  @IsOptional()
   @IsNotEmpty()
   email: string;
 
