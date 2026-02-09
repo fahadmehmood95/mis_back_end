@@ -247,7 +247,7 @@ export class VendorService {
       vendor.licenseRegistrationNo = dto.licenseRegistrationNo;
       vendor.taxNtnNo = dto.taxNtnNo;
       vendor.phoneNumber = dto.phoneNumber;
-      vendor.email = dto.email;
+      vendor.email = dto.email ?? vendor.email;
       vendor.address = dto.address;
       vendor.bankAccountDetails = dto.bankAccountDetails;
 
@@ -261,7 +261,7 @@ export class VendorService {
         if (user) {
           user.first_name = dto.firstName;
           user.last_name = dto.lastName;
-          user.email = dto.email;
+          user.email = dto.email ?? user.email;
           await queryRunner.manager.save(User, user);
         }
       }
@@ -289,13 +289,6 @@ export class VendorService {
 
       if (newlyUploadedAbsPath) {
         await this.safeUnlink(newlyUploadedAbsPath);
-      }
-
-      if (
-        err?.code === '23505' &&
-        (err?.detail?.includes('email') || err?.detail?.includes('Email'))
-      ) {
-        throw new ConflictException('A vendor with this email already exists');
       }
 
       this.logger.error(
