@@ -1,11 +1,22 @@
-import { Entity, PrimaryGeneratedColumn, Column, Unique } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  Unique,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
 import { BaseEntityInfo } from 'src/common/common.entities';
+import { MisVendor } from 'src/vendor/entities/vendor.entity';
 
 @Entity('mis_vendor_medicines')
 @Unique(['medicineId', 'variantId', 'contractYear'])
 export class VendorMedicine extends BaseEntityInfo {
   @PrimaryGeneratedColumn()
   id: number;
+
+  @Column({ name: 'vendor_id', type: 'int' })
+  vendorId: number;
 
   @Column({ name: 'mis_user_id', type: 'int' })
   userId: number;
@@ -27,4 +38,10 @@ export class VendorMedicine extends BaseEntityInfo {
 
   @Column({ name: 'contract_end_date', type: 'date' })
   contractEndDate: Date;
+
+  @ManyToOne(() => MisVendor, (vendor) => vendor.vendorMedicines, {
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({ name: 'vendor_id' })
+  vendor: MisVendor;
 }

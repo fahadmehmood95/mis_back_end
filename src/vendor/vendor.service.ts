@@ -6,7 +6,14 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, Not, QueryRunner, Repository } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  Not,
+  QueryFailedError,
+  QueryRunner,
+  Repository,
+} from 'typeorm';
 import { unlink } from 'fs/promises';
 import * as path from 'path';
 
@@ -21,6 +28,22 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Role } from 'src/roles/entities/role.entity';
 import { RoleName } from 'src/common/enums/enums';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
+import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
+import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/entities/dto/create-vendor-medicines.dto';
+
+const CONTRACT_YEAR_REGEX = /^\d{4}-\d{4}$/;
+
+function parseFiscalYear(contractYear: string) {
+  if (!CONTRACT_YEAR_REGEX.test(contractYear)) {
+    throw new BadRequestException('contractYear must be YYYY-YYYY');
+  }
+  const [s, e] = contractYear.split('-').map(Number);
+  if (e !== s + 1) throw new BadRequestException('Invalid fiscal year range');
+
+  const start = new Date(Date.UTC(s, 6, 1)); // 01-07-startYear
+  const end = new Date(Date.UTC(e, 5, 30)); // 30-06-endYear
+  return { start, end };
+}
 
 @Injectable()
 export class VendorService {
@@ -434,5 +457,179 @@ export class VendorService {
     }
 
     return vendor;
+  }
+
+  async replaceAllForYear(
+    vendorId: number,
+    dto: {
+      contractYear: string;
+      items: Array<{
+        medicineId: number;
+        variantId: number;
+        unitPrice: number;
+      }>;
+    },
+  ) {
+    this.ensureNonEmpty(dto.items);
+
+    const misVendor = this.getVendorById(vendorId);
+    const userId = (await misVendor).misUserId;
+
+    return this.dataSource.transaction(async (manager) => {
+      const { start, end } = parseFiscalYear(dto.contractYear);
+
+      await this.deleteExistingForYear(manager, vendorId, dto.contractYear);
+
+      const entities = this.buildEntities(
+        manager,
+        vendorId,
+        userId,
+        dto.contractYear,
+        start,
+        end,
+        dto.items,
+      );
+
+      try {
+        const saved = await manager
+          .getRepository(VendorMedicine)
+          .save(entities);
+        return { replaced: true, count: saved.length, data: saved };
+      } catch (e) {
+        this.rethrowIfUniqueViolation(e);
+        throw e;
+      }
+    });
+  }
+
+  private ensureNonEmpty(items: any[]) {
+    if (!items || items.length === 0) {
+      throw new BadRequestException('items cannot be empty');
+    }
+  }
+
+  private async deleteExistingForYear(
+    manager: EntityManager,
+    vendorId: number,
+    contractYear: string,
+  ) {
+    await manager
+      .getRepository(VendorMedicine)
+      .delete({ vendorId, contractYear });
+  }
+
+  private buildEntities(
+    manager: EntityManager,
+    vendorId: number,
+    userId: number,
+    contractYear: string,
+    start: Date,
+    end: Date,
+    items: Array<{ medicineId: number; variantId: number; unitPrice: number }>,
+  ) {
+    const seen = new Set<string>();
+    for (const i of items) {
+      const key = `${i.medicineId}:${i.variantId}`;
+      if (seen.has(key)) {
+        throw new BadRequestException(
+          `Duplicate item in request: medicineId=${i.medicineId}, variantId=${i.variantId}`,
+        );
+      }
+      seen.add(key);
+    }
+
+    const repo = manager.getRepository(VendorMedicine);
+    return items.map((i) =>
+      repo.create({
+        vendorId,
+        userId,
+        medicineId: i.medicineId,
+        variantId: i.variantId,
+        unitPrice: i.unitPrice,
+        contractYear,
+        contractStartDate: start,
+        contractEndDate: end,
+      }),
+    );
+  }
+
+  private rethrowIfUniqueViolation(e: unknown) {
+    if (e instanceof QueryFailedError) {
+      const err: any = e;
+      if (err?.code === '23505') {
+        throw new ConflictException(
+          'Duplicate entry violates unique constraint (vendorId + medicineId + variantId + contractYear)',
+        );
+      }
+    }
+  }
+
+  async createForYear(vendorId: number, dto: ReplaceVendorMedicinesDto) {
+    this.ensureNonEmpty(dto.items);
+    const { start, end } = parseFiscalYear(dto.contractYear);
+
+    const misVendor = this.getVendorById(vendorId);
+    const userId = (await misVendor).misUserId;
+
+    return this.dataSource.transaction(async (manager) => {
+      const exists = await this.anyExistsForYear(
+        manager,
+        vendorId,
+        dto.contractYear,
+      );
+      if (exists) {
+        throw new ConflictException(
+          'Rates already exist for this vendor and contract year',
+        );
+      }
+      const entities = this.buildEntities(
+        manager,
+        vendorId,
+        userId,
+        dto.contractYear,
+        start,
+        end,
+        dto.items,
+      );
+
+      try {
+        console.log(entities);
+        const saved = await manager
+          .getRepository(VendorMedicine)
+          .save(entities);
+        return { created: true, count: saved.length, data: saved };
+      } catch (e) {
+        this.rethrowIfUniqueViolation(e);
+        throw e;
+      }
+    });
+  }
+
+  async deleteForYear(vendorId: number, contractYear: string) {
+    parseFiscalYear(contractYear);
+
+    return this.dataSource.transaction(async (manager) => {
+      const repo = manager.getRepository(VendorMedicine);
+
+      const any = await this.anyExistsForYear(manager, vendorId, contractYear);
+      if (!any) {
+        throw new NotFoundException(
+          'No vendor medicine rates found for this vendor and contract year',
+        );
+      }
+
+      const result = await repo.delete({ vendorId, contractYear });
+      return { deleted: true, count: result.affected ?? 0 };
+    });
+  }
+
+  private async anyExistsForYear(
+    manager: EntityManager,
+    vendorId: number,
+    contractYear: string,
+  ) {
+    const repo = manager.getRepository(VendorMedicine);
+    const count = await repo.count({ where: { vendorId, contractYear } });
+    return count > 0;
   }
 }

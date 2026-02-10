@@ -11,6 +11,8 @@ import {
   Param,
   Delete,
   ParseIntPipe,
+  Req,
+  Post,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -28,6 +30,7 @@ import { JwtPmiOrAdminAuthGuard } from 'src/auth/guards/jwt-pmi-or-admin.guard';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorDocInterceptor } from 'src/common/uploads/file-interceptors';
 import { MisVendor } from './entities/vendor.entity';
+import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/entities/dto/create-vendor-medicines.dto';
 
 @ApiTags('Vendor')
 @Controller('vendor')
@@ -120,5 +123,36 @@ export class VendorController {
     @Param('vendorId', ParseIntPipe) vendorId: number,
   ): Promise<MisVendor> {
     return this.vendorService.getVendorById(vendorId);
+  }
+
+  @Put('/:vendorId/vendor_medicine')
+  @UseGuards(JwtPmiAuthGuard)
+  @ApiBearerAuth()
+  async replaceAll(
+    @Param('vendorId', ParseIntPipe) vendorId: number,
+    @Body() dto: ReplaceVendorMedicinesDto,
+  ) {
+    return this.vendorService.replaceAllForYear(vendorId, dto);
+  }
+
+  @Post('/:vendorId/vendor_medicine')
+  @UseGuards(JwtPmiAuthGuard)
+  @ApiBearerAuth()
+  async createBulk(
+    @Param('vendorId', ParseIntPipe) vendorId: number,
+    @Body() dto: ReplaceVendorMedicinesDto,
+  ) {
+    return this.vendorService.createForYear(vendorId, dto);
+  }
+
+  @Delete('/:vendorId/vendor_medicine')
+  @UseGuards(JwtPmiAuthGuard)
+  @ApiBearerAuth()
+  @ApiQuery({ name: 'contractYear', required: true, example: '2025-2026' })
+  async deleteBulk(
+    @Param('vendorId', ParseIntPipe) vendorId: number,
+    @Query('contractYear') contractYear: string,
+  ) {
+    return this.vendorService.deleteForYear(vendorId, contractYear);
   }
 }
