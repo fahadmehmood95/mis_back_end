@@ -1,5 +1,6 @@
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { MisVendorDocs } from './vendorDocs.entity';
+import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
 
 @Entity({ name: 'mis_vendor_details' })
 export class MisVendor {
@@ -41,4 +42,7 @@ export class MisVendor {
 
   @OneToMany(() => MisVendorDocs, (doc) => doc.vendor)
   documents: MisVendorDocs[];
+
+  @OneToMany(() => VendorMedicine, (vendorMedicine) => vendorMedicine.vendor)
+  vendorMedicines: VendorMedicine[];
 }
