@@ -42,6 +42,8 @@ import { Repository } from 'typeorm';
 import { VendorListResponseDto } from './dto/vendor.responses.dto';
 import { UpdateVendorResponseDto } from './dto/update-vendor-response.dto';
 import { GetVendorByIdResponseDto } from './dto/get-vendor-by-id-response.dto';
+import { GetVendorMedicinesQueryDto } from './dto/get-vendor-medicine.dto';
+import { VendorMedicinePaginatedResponseDto } from './dto/paginated-response.dto';
 
 @ApiTags('Vendor')
 @Controller('vendor')
@@ -139,6 +141,13 @@ export class VendorController {
     }
 
     return this.vendorService.deleteVendorDocs(vid, parsedDocId);
+  }
+
+  @Get('/get/vendor-medicine')
+  @UseGuards(JwtPmiOrAdminAuthGuard)
+  @ApiBearerAuth()
+  async getVendorMedicines(@Query() query: GetVendorMedicinesQueryDto) {
+    return this.vendorService.getVendorMedicines(query);
   }
 
   @Get('/:vendorId')
