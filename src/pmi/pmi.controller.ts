@@ -4,6 +4,7 @@ import {
   Controller,
   Post,
   UploadedFile,
+  UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -28,11 +29,14 @@ export class PmiController {
     schema: {
       type: 'object',
       properties: {
-        document: {
-          type: 'string',
-          format: 'binary',
+        documents: {
+          type: 'array',
+          items: {
+            type: 'string',
+            format: 'binary',
+          },
           description:
-            'Vendor registration document (PDF, JPG, PNG, DOC, DOCX)',
+            'Vendor registration documents (PDF, JPG, PNG, DOC, DOCX)',
         },
         cnic: {
           type: 'string',
@@ -76,7 +80,7 @@ export class PmiController {
         },
       },
       required: [
-        'document',
+        'documents',
         'cnic',
         'firstName',
         'lastName',
@@ -93,11 +97,11 @@ export class PmiController {
   @UseInterceptors(VendorDocInterceptor())
   async createVendor(
     @Body() dto: CreateVendorDto,
-    @UploadedFile() document?: Express.Multer.File,
+    @UploadedFiles() documents?: Express.Multer.File[],
   ) {
-    if (!document) {
-      throw new BadRequestException('document is required');
+    if (!documents || documents.length === 0) {
+      throw new BadRequestException('documents are required');
     }
-    return this.vendorService.createVendor(dto, document);
+    return this.vendorService.createVendor(dto, documents);
   }
 }
