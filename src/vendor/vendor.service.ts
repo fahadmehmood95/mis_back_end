@@ -40,8 +40,8 @@ function parseFiscalYear(contractYear: string) {
   const [s, e] = contractYear.split('-').map(Number);
   if (e !== s + 1) throw new BadRequestException('Invalid fiscal year range');
 
-  const start = new Date(Date.UTC(s, 6, 1)); // 01-07-startYear
-  const end = new Date(Date.UTC(e, 5, 30)); // 30-06-endYear
+  const start = new Date(Date.UTC(s, 6, 1));
+  const end = new Date(Date.UTC(e, 5, 30));
   return { start, end };
 }
 
@@ -64,15 +64,25 @@ export class VendorService {
     private readonly roleRepo: Repository<Role>,
   ) {}
 
-  async createVendor(dto: CreateVendorDto, document: Express.Multer.File) {
+  async createVendor(dto: CreateVendorDto, documents: Express.Multer.File[]) {
     await this.validatePayload(dto);
 
-    if (!document?.path) {
-      throw new BadRequestException('Uploaded document has no storage path');
+    if (!documents || documents.length === 0) {
+      throw new BadRequestException('Uploaded documents have no storage path');
     }
 
-    const absPath = document.path.replace(/\\/g, '/');
-    const documentPathForDb = this.toUploadsRelative(absPath);
+    const uploaded = documents.map((doc) => {
+      if (!doc?.path) {
+        throw new BadRequestException(
+          'One of the uploaded documents has no storage path',
+        );
+      }
+
+      const absPath = doc.path.replace(/\\/g, '/');
+      const documentPathForDb = this.toUploadsRelative(absPath);
+
+      return { doc, absPath, documentPathForDb };
+    });
 
     const { rawPassword, hashedPassword } =
       await this.serviceUtility.generateRandomPassword();
@@ -83,7 +93,7 @@ export class VendorService {
 
     let savedUser: User;
     let savedVendor: MisVendor;
-    let savedDoc: MisVendorDocs;
+    let savedDocs: MisVendorDocs[] = [];
 
     const role = await this.roleRepo.findOne({
       where: {
@@ -118,12 +128,16 @@ export class VendorService {
         bankAccountDetails: dto.bankAccountDetails,
       });
       savedVendor = await queryRunner.manager.save(MisVendor, vendor);
-      const doc = queryRunner.manager.create(MisVendorDocs, {
-        vendor: savedVendor,
-        documentName: document.originalname,
-        documentPath: documentPathForDb,
-      });
-      savedDoc = await queryRunner.manager.save(MisVendorDocs, doc);
+
+      const docEntities = uploaded.map(({ doc, documentPathForDb }) =>
+        queryRunner.manager.create(MisVendorDocs, {
+          vendor: savedVendor,
+          documentName: doc.originalname,
+          documentPath: documentPathForDb,
+        }),
+      );
+
+      savedDocs = await queryRunner.manager.save(MisVendorDocs, docEntities);
 
       await queryRunner.commitTransaction();
     } catch (err: any) {
@@ -131,7 +145,7 @@ export class VendorService {
         await queryRunner.rollbackTransaction();
       }
 
-      await this.safeUnlink(absPath);
+      await Promise.all(uploaded.map((u) => this.safeUnlink(u.absPath)));
 
       this.logger.error(
         `Failed to create vendor: ${err?.message ?? err}`,
@@ -163,11 +177,11 @@ export class VendorService {
       message: 'Vendor created',
       mis_user_id: savedUser.id,
       mis_vendor_id: savedVendor.id,
-      doc_id: savedDoc.id,
-      document: {
-        name: savedDoc.documentName,
-        path: savedDoc.documentPath,
-      },
+      documents: savedDocs.map((d) => ({
+        id: d.id,
+        name: d.documentName,
+        path: d.documentPath,
+      })),
     };
   }
 
@@ -232,30 +246,33 @@ export class VendorService {
   }
 
   private toUploadsRelative(absPath: string) {
-    const marker = '/uploads/';
+    const marker = '/uploads/vendor-docs/';
     const i = absPath.lastIndexOf(marker);
     if (i >= 0) return absPath.slice(i + 1);
-    return path.posix.join('uploads', path.posix.basename(absPath));
+    return path.posix.join('uploads/vendor-docs', path.posix.basename(absPath));
   }
 
   async updateVendor(
     vendorId: number,
     dto: UpdateVendorDto,
-    document?: Express.Multer.File,
+    documents?: Express.Multer.File[],
   ) {
     await this.validatePayload(dto, vendorId);
 
-    if (document && !document.path) {
-      throw new BadRequestException('Uploaded document has no storage path');
-    }
+    const uploaded =
+      documents?.map((doc) => {
+        if (!doc?.path) {
+          throw new BadRequestException(
+            'One of the uploaded documents has no storage path',
+          );
+        }
+        const absPath = doc.path.replace(/\\/g, '/');
+        return { doc, absPath };
+      }) ?? [];
 
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
-
-    let newlyUploadedAbsPath: string | null = null;
-
-    let savedDoc: MisVendorDocs | null = null;
 
     try {
       const vendor = await queryRunner.manager.findOne(MisVendor, {
@@ -263,16 +280,18 @@ export class VendorService {
       });
       if (!vendor) throw new NotFoundException('Vendor not found');
 
-      vendor.cnic = dto.cnic;
-      vendor.firstName = dto.firstName;
-      vendor.lastName = dto.lastName;
-      vendor.companyName = dto.companyName;
-      vendor.licenseRegistrationNo = dto.licenseRegistrationNo;
-      vendor.taxNtnNo = dto.taxNtnNo;
-      vendor.phoneNumber = dto.phoneNumber;
-      vendor.email = dto.email ?? vendor.email;
-      vendor.address = dto.address;
-      vendor.bankAccountDetails = dto.bankAccountDetails;
+      if (dto.cnic !== undefined) vendor.cnic = dto.cnic;
+      if (dto.firstName !== undefined) vendor.firstName = dto.firstName;
+      if (dto.lastName !== undefined) vendor.lastName = dto.lastName;
+      if (dto.companyName !== undefined) vendor.companyName = dto.companyName;
+      if (dto.licenseRegistrationNo !== undefined)
+        vendor.licenseRegistrationNo = dto.licenseRegistrationNo;
+      if (dto.taxNtnNo !== undefined) vendor.taxNtnNo = dto.taxNtnNo;
+      if (dto.phoneNumber !== undefined) vendor.phoneNumber = dto.phoneNumber;
+      if (dto.email !== undefined) vendor.email = dto.email;
+      if (dto.address !== undefined) vendor.address = dto.address;
+      if (dto.bankAccountDetails !== undefined)
+        vendor.bankAccountDetails = dto.bankAccountDetails;
 
       await queryRunner.manager.save(MisVendor, vendor);
 
@@ -282,37 +301,36 @@ export class VendorService {
         });
 
         if (user) {
-          user.first_name = dto.firstName;
-          user.last_name = dto.lastName;
-          user.email = dto.email ?? user.email;
+          if (dto.firstName !== undefined) user.first_name = dto.firstName;
+          if (dto.lastName !== undefined) user.last_name = dto.lastName;
+          if (dto.email !== undefined) user.email = dto.email;
           await queryRunner.manager.save(User, user);
         }
       }
-      if (document) {
-        savedDoc = await this.attachDocument(queryRunner, vendor, document);
+
+      if (uploaded.length > 0) {
+        for (const { doc } of uploaded) {
+          await this.attachDocument(queryRunner, vendor, doc);
+        }
       }
+
+      const updatedVendor = await queryRunner.manager.findOne(MisVendor, {
+        where: { id: vendor.id },
+        relations: { documents: true },
+      });
 
       await queryRunner.commitTransaction();
 
       return {
         message: 'Vendor updated',
-        mis_vendor_id: vendor.id,
-        added_doc: savedDoc
-          ? {
-              id: savedDoc.id,
-              name: savedDoc.documentName,
-              path: savedDoc.documentPath,
-            }
-          : null,
+        data: updatedVendor,
       };
     } catch (err: any) {
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
       }
 
-      if (newlyUploadedAbsPath) {
-        await this.safeUnlink(newlyUploadedAbsPath);
-      }
+      await Promise.all(uploaded.map((u) => this.safeUnlink(u.absPath)));
 
       this.logger.error(
         `Failed to update vendor: ${err?.message ?? err}`,
@@ -334,7 +352,6 @@ export class VendorService {
     const absPath = document.path.replace(/\\/g, '/');
 
     const documentPathForDb = this.toUploadsRelative(absPath);
-
     const doc = queryRunner.manager.create(MisVendorDocs, {
       vendor,
       documentName: document.originalname,
@@ -349,7 +366,6 @@ export class VendorService {
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
-    // unlink AFTER commit
     const absPathsToDelete: string[] = [];
 
     try {
@@ -515,7 +531,7 @@ export class VendorService {
   ) {
     await manager
       .getRepository(VendorMedicine)
-      .delete({ vendorId, contractYear });
+      .delete({ userId: vendorId, contractYear });
   }
 
   private buildEntities(
@@ -541,7 +557,6 @@ export class VendorService {
     const repo = manager.getRepository(VendorMedicine);
     return items.map((i) =>
       repo.create({
-        vendorId,
         userId,
         medicineId: i.medicineId,
         variantId: i.variantId,
@@ -593,7 +608,6 @@ export class VendorService {
       );
 
       try {
-        console.log(entities);
         const saved = await manager
           .getRepository(VendorMedicine)
           .save(entities);
@@ -618,7 +632,7 @@ export class VendorService {
         );
       }
 
-      const result = await repo.delete({ vendorId, contractYear });
+      const result = await repo.delete({ userId: vendorId, contractYear });
       return { deleted: true, count: result.affected ?? 0 };
     });
   }
@@ -629,7 +643,9 @@ export class VendorService {
     contractYear: string,
   ) {
     const repo = manager.getRepository(VendorMedicine);
-    const count = await repo.count({ where: { vendorId, contractYear } });
+    const count = await repo.count({
+      where: { userId: vendorId, contractYear },
+    });
     return count > 0;
   }
 }

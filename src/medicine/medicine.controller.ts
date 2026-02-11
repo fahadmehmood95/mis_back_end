@@ -1,6 +1,5 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import { MedicineService } from './medicine.service';
-import { JwtUserAuthGuard } from 'src/auth/jwt-user-auth.guard';
 import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { MedicineCategories } from 'src/common/enums/enums';
 import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';

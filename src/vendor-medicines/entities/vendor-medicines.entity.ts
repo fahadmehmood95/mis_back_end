@@ -15,9 +15,6 @@ export class VendorMedicine extends BaseEntityInfo {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'vendor_id', type: 'int' })
-  vendorId: number;
-
   @Column({ name: 'mis_user_id', type: 'int' })
   userId: number;
 
@@ -42,6 +39,6 @@ export class VendorMedicine extends BaseEntityInfo {
   @ManyToOne(() => MisVendor, (vendor) => vendor.vendorMedicines, {
     onDelete: 'CASCADE',
   })
-  @JoinColumn({ name: 'vendor_id' })
+  @JoinColumn({ name: 'mis_user_id' })
   vendor: MisVendor;
 }

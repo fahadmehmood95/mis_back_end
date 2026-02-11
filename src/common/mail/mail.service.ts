@@ -42,7 +42,6 @@ export class MailService {
     rawPassword: string,
   ) {
     try {
-      console.log(this.transporter);
       const from = process.env.SMTP_FROM ?? 'no-reply@example.com';
 
       await this.transporter.sendMail({

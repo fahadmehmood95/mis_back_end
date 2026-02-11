@@ -1,5 +1,5 @@
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { vendorDocMulterOptions } from './vendor-doc-upload';
 
 export const VendorDocInterceptor = () =>
-  FileInterceptor('document', vendorDocMulterOptions());
+  FilesInterceptor('documents', 10, vendorDocMulterOptions());
