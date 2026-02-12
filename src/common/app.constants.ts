@@ -15,3 +15,14 @@ export const TIME_DIFF_IN_HOURS = 1000 * 60 * 60;
 export const NEWBORN_ASSESMENT_LIMIT = 2;
 
 export const MEDICINE_THRESHOLD = 1500;
+
+export enum OrderProcurementStatus {
+  DRAFT = 'Draft',
+  SENT_TO_VENDOR = 'Sent to vendor',
+  ACKNOWLEDGED_BY_VENDOR = 'Acknowledged by vendor',
+  IN_PREPARATION = 'In preparation',
+  DISPATCHED_BY_VENDOR = 'Dispatched by Vendor',
+  RECEIVED_BY_DHO = 'Received by DHO',
+  GRN_GENERATED = 'GRN generated',
+  GRN_VERIFIED_APPROVED = 'GRN verified and approved',
+}
