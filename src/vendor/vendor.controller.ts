@@ -34,7 +34,6 @@ import { JwtPmiAuthGuard } from 'src/auth/guards/jwt-pmi-auth.guard';
 import { JwtPmiOrAdminAuthGuard } from 'src/auth/guards/jwt-pmi-or-admin.guard';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorDocInterceptor } from 'src/common/uploads/file-interceptors';
-import { MisVendor } from './entities/vendor.entity';
 import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/entities/dto/create-vendor-medicines.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MisVendorDocs } from './entities/vendorDocs.entity';
@@ -43,7 +42,6 @@ import { VendorListResponseDto } from './dto/vendor.responses.dto';
 import { UpdateVendorResponseDto } from './dto/update-vendor-response.dto';
 import { GetVendorByIdResponseDto } from './dto/get-vendor-by-id-response.dto';
 import { GetVendorMedicinesQueryDto } from './dto/get-vendor-medicine.dto';
-import { VendorMedicinePaginatedResponseDto } from './dto/paginated-response.dto';
 
 @ApiTags('Vendor')
 @Controller('vendor')
@@ -143,7 +141,7 @@ export class VendorController {
     return this.vendorService.deleteVendorDocs(vid, parsedDocId);
   }
 
-  @Get('/get/vendor-medicine')
+  @Get('/vendor-medicine')
   @UseGuards(JwtPmiOrAdminAuthGuard)
   @ApiBearerAuth()
   async getVendorMedicines(@Query() query: GetVendorMedicinesQueryDto) {
