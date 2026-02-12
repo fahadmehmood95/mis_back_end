@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -51,7 +52,7 @@ export class UserPermissionsService {
       if (!user) throw new NotFoundException('User not found');
 
       if (user.role?.name === RoleName.ADMIN) {
-        throw new BadRequestException(
+        throw new ConflictException(
           'Permissions cannot be assigned to Admin users',
         );
       }

@@ -20,6 +20,5 @@ export class CreateUserPermissionDto {
     type: 'array',
   })
   @IsArray()
-  @IsObject({ each: true })
   payload: Record<string, any>[];
 }
