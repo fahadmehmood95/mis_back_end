@@ -9,6 +9,7 @@ import {
 import {
   DataSource,
   EntityManager,
+  FindOptionsWhere,
   Not,
   QueryFailedError,
   QueryRunner,
@@ -30,6 +31,7 @@ import { RoleName } from 'src/common/enums/enums';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
 import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/entities/dto/create-vendor-medicines.dto';
+import { GetVendorMedicinesQueryDto } from './dto/get-vendor-medicine.dto';
 
 const CONTRACT_YEAR_REGEX = /^\d{4}-\d{4}$/;
 
@@ -634,6 +636,35 @@ export class VendorService {
 
       const result = await repo.delete({ userId: vendorId, contractYear });
       return { deleted: true, count: result.affected ?? 0 };
+    });
+  }
+
+  async getVendorMedicines(query: GetVendorMedicinesQueryDto) {
+    const { vendorId, page = 1, limit = 10 } = query;
+
+    return this.dataSource.transaction(async (manager) => {
+      const repo = manager.getRepository(VendorMedicine);
+
+      const where: FindOptionsWhere<VendorMedicine> | undefined = vendorId
+        ? { userId: vendorId }
+        : undefined;
+
+      const [data, total] = await repo.findAndCount({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        order: { createdAt: 'DESC' },
+      });
+
+      return {
+        data,
+        meta: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      };
     });
   }
 
