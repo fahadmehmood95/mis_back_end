@@ -1,5 +1,6 @@
 import { IsArray, IsEnum, IsNumber, IsObject } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 
 export enum Status {
   APPROVED = 'approved',
@@ -20,5 +21,7 @@ export class CreateUserPermissionDto {
     type: 'array',
   })
   @IsArray()
+  @IsObject({ each: true })
+  @Type(() => Object)
   payload: Record<string, any>[];
 }
