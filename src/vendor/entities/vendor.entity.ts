@@ -7,7 +7,7 @@ export class MisVendor {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'int', name: 'mis_user_id' })
+  @Column({ type: 'int', name: 'mis_user_id', unique: true })
   misUserId: number;
 
   @Column({ type: 'varchar', length: 15 })
