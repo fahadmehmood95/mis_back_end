@@ -7,8 +7,6 @@ export class ProcurementOrder extends BaseEntityInfo {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'vendor_id', type: 'int' })
-  vendorId: number;
   // this is the id of the vendor against whom the order is generated
   @Column({ name: 'mis_user_id', type: 'int' })
   userId: number;
