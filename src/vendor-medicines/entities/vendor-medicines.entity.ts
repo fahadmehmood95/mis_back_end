@@ -39,6 +39,6 @@ export class VendorMedicine extends BaseEntityInfo {
   @ManyToOne(() => MisVendor, (vendor) => vendor.vendorMedicines, {
     onDelete: 'CASCADE',
   })
-  @JoinColumn({ name: 'mis_user_id' })
+  @JoinColumn({ name: 'mis_user_id', referencedColumnName: 'misUserId' })
   vendor: MisVendor;
 }
