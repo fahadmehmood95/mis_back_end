@@ -14,11 +14,11 @@ export class AuditLog {
   @PrimaryGeneratedColumn()
   id: number; // required
 
-  @Column({ name: 'user_id', type: 'int' })
+  @Column({ name: 'mis_user_id', type: 'int' })
   userId: number;
 
   @ManyToOne(() => User, { eager: true })
-  @JoinColumn({ name: 'user_id' })
+  @JoinColumn({ name: 'mis_user_id' })
   user: User;
 
   @Column({ type: 'varchar', length: 10 })

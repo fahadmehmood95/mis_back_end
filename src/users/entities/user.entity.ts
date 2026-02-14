@@ -5,12 +5,16 @@ import {
   ManyToOne,
   JoinColumn,
   OneToOne,
+  OneToMany,
   DeleteDateColumn,
 } from 'typeorm';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from '../../roles/entities/role.entity';
 import { UserPermission } from '../../user-permissions/entities/user-permission.entity';
 import { District } from 'src/districts/entities/district.entity';
+import { VendorDocs } from 'src/vendor/entities/vendor-docs.entity';
+import { VendorDetails } from 'src/vendor/entities/vendor-details.entity';
+import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
 import { UserStatus } from 'src/common/enums/enums';
 
 @Entity('mis_users')
@@ -47,6 +51,15 @@ export class User {
     cascade: true,
   })
   userPermissions: UserPermission;
+
+  @OneToOne(() => VendorDetails, (vendor) => vendor.user)
+  vendorDetails: VendorDetails;
+
+  @OneToMany(() => VendorDocs, (doc) => doc.user)
+  documents: VendorDocs[];
+
+  @OneToMany(() => VendorMedicine, (vm) => vm.user)
+  vendorMedicines: VendorMedicine[];
 
   @ApiPropertyOptional({ type: () => District, description: 'User district' })
   @ManyToOne(() => District, { nullable: true })

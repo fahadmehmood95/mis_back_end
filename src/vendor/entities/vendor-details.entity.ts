@@ -1,14 +1,23 @@
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
-import { VendorDocs } from './vendorDocs.entity';
-import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
+import {
+  Column,
+  Entity,
+  PrimaryGeneratedColumn,
+  OneToOne,
+  JoinColumn,
+} from 'typeorm';
+import { User } from 'src/users/entities/user.entity';
 
 @Entity({ name: 'mis_vendor_details' })
 export class VendorDetails {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'int', name: 'user_id', unique: true })
+  @Column({ type: 'int', name: 'mis_user_id', unique: true })
   userId: number;
+
+  @OneToOne(() => User, (user) => user.vendorDetails, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'mis_user_id' })
+  user: User;
 
   @Column({ type: 'varchar', length: 15 })
   cnic: string;
@@ -39,10 +48,4 @@ export class VendorDetails {
 
   @Column({ type: 'text', name: 'bank_account_details' })
   bankAccountDetails: string;
-
-  @OneToMany(() => VendorDocs, (doc) => doc.vendor)
-  documents: VendorDocs[];
-
-  @OneToMany(() => VendorMedicine, (vendorMedicine) => vendorMedicine.vendor)
-  vendorMedicines: VendorMedicine[];
 }

@@ -20,7 +20,7 @@ export class UserPermission {
   @ManyToOne(() => User, (user) => user.userPermissions, {
     onDelete: 'CASCADE',
   })
-  @JoinColumn({ name: 'user_id' })
+  @JoinColumn({ name: 'mis_user_id' })
   user: User;
 
   @ApiPropertyOptional({

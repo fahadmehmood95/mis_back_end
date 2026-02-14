@@ -17,11 +17,12 @@ import {
 } from 'typeorm';
 import { unlink } from 'fs/promises';
 import * as path from 'path';
+import { GetVendorByIdResponseDto } from './dto/get-vendor-by-id-response.dto';
 
 import { CreateVendorDto } from './dto/create-vendor.dto';
 import { User } from '../users/entities/user.entity';
-import { VendorDetails } from './entities/vendor.entity';
-import { VendorDocs } from './entities/vendorDocs.entity';
+import { VendorDetails } from './entities/vendor-details.entity';
+import { VendorDocs } from './entities/vendor-docs.entity';
 import { MailService } from 'src/common/mail/mail.service';
 import { ServiceUtility } from 'src/common/utils/service-utils.common';
 import { GetVendorsFiltersDto } from './dto/get-vendors-filters.dto';
@@ -316,7 +317,7 @@ export class VendorService {
         }
       }
 
-      const updatedVendor = await queryRunner.manager.findOne(VendorDetails, {
+      const updatedVendor = await queryRunner.manager.findOne(User, {
         where: { id: vendor.id },
         relations: { documents: true },
       });
@@ -383,7 +384,7 @@ export class VendorService {
         const one = await queryRunner.manager.findOne(VendorDocs, {
           where: {
             id: docId,
-            vendor: { id: vendorId },
+            user: { id: vendorId },
           },
           relations: ['vendor'],
         });
@@ -393,7 +394,7 @@ export class VendorService {
         docs = [one];
       } else {
         docs = await queryRunner.manager.find(VendorDocs, {
-          where: { vendor: { id: vendorId } },
+          where: { user: { id: vendorId } },
           relations: ['vendor'],
         });
       }
@@ -462,11 +463,12 @@ export class VendorService {
     }
   }
 
-  async getVendorById(vendorId: number): Promise<VendorDetails> {
-    const vendor = await this.vendorRepo.findOne({
+  async getVendorById(vendorId: number): Promise<GetVendorByIdResponseDto> {
+    const vendor = await this.usersRepo.findOne({
       where: { id: vendorId },
       relations: {
         documents: true,
+        vendorDetails: true,
       },
     });
 
@@ -474,7 +476,7 @@ export class VendorService {
       throw new NotFoundException(`Vendor with id ${vendorId} not found`);
     }
 
-    return vendor;
+    return GetVendorByIdResponseDto.fromEntity(vendor);
   }
 
   async replaceAllForYear(
