@@ -23,4 +23,3 @@ export class ProcurementOrderDetails {
   @Column({ name: 'total_price', type: 'int' })
   totalPrice: number;
 }
-0;
