@@ -5,7 +5,7 @@ export class UpdateVendorDocumentDto {
   id: number;
 
   @ApiProperty({ example: 4 })
-  misVendorId: number;
+  vendorId: number;
 
   @ApiProperty({ example: 'NC-Standard-Affidavit-A80.pdf' })
   documentName: string;
@@ -22,7 +22,7 @@ export class UpdateVendorDataDto {
   id: number;
 
   @ApiProperty({ example: 6 })
-  misUserId: number;
+  userId: number;
 
   @ApiProperty({ example: 'string' })
   cnic: string;

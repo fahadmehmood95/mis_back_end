@@ -36,7 +36,7 @@ import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorDocInterceptor } from 'src/common/uploads/file-interceptors';
 import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/entities/dto/create-vendor-medicines.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { MisVendorDocs } from './entities/vendorDocs.entity';
+import { VendorDocs } from './entities/vendorDocs.entity';
 import { Repository } from 'typeorm';
 import { VendorListResponseDto } from './dto/vendor.responses.dto';
 import { UpdateVendorResponseDto } from './dto/update-vendor-response.dto';
@@ -49,8 +49,8 @@ export class VendorController {
   constructor(
     private readonly vendorService: VendorService,
 
-    @InjectRepository(MisVendorDocs)
-    private readonly vendorDocsRepo: Repository<MisVendorDocs>,
+    @InjectRepository(VendorDocs)
+    private readonly vendorDocsRepo: Repository<VendorDocs>,
   ) {}
 
   @Get('/')
@@ -214,7 +214,7 @@ export class VendorController {
     @Res() res: Response,
   ) {
     const doc = await this.vendorDocsRepo.findOne({
-      where: { id: docId, misVendorId: vendorId },
+      where: { id: docId, vendorId: vendorId },
     });
     if (!doc) throw new NotFoundException('Document not found');
 
