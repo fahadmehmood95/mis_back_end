@@ -5,21 +5,21 @@ import {
   PrimaryGeneratedColumn,
   JoinColumn,
 } from 'typeorm';
-import { MisVendor } from './vendor.entity';
+import { VendorDetails } from './vendor.entity';
 
 @Entity({ name: 'mis_vendor_docs' })
-export class MisVendorDocs {
+export class VendorDocs {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'int', name: 'mis_vendor_id' })
-  misVendorId: number;
+  @Column({ type: 'int', name: 'vendor_id' })
+  vendorId: number;
 
-  @ManyToOne(() => MisVendor, (vendor) => vendor.documents, {
+  @ManyToOne(() => VendorDetails, (vendor) => vendor.documents, {
     onDelete: 'CASCADE',
   })
-  @JoinColumn({ name: 'mis_vendor_id' })
-  vendor: MisVendor;
+  @JoinColumn({ name: 'vendor_id' })
+  vendor: VendorDetails;
 
   @Column({ type: 'varchar', length: 255, name: 'document_name' })
   documentName: string;

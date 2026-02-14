@@ -20,8 +20,8 @@ import * as path from 'path';
 
 import { CreateVendorDto } from './dto/create-vendor.dto';
 import { User } from '../users/entities/user.entity';
-import { MisVendor } from './entities/vendor.entity';
-import { MisVendorDocs } from './entities/vendorDocs.entity';
+import { VendorDetails } from './entities/vendor.entity';
+import { VendorDocs } from './entities/vendorDocs.entity';
 import { MailService } from 'src/common/mail/mail.service';
 import { ServiceUtility } from 'src/common/utils/service-utils.common';
 import { GetVendorsFiltersDto } from './dto/get-vendors-filters.dto';
@@ -56,8 +56,8 @@ export class VendorService {
     private readonly mailService: MailService,
     private readonly serviceUtility: ServiceUtility,
 
-    @InjectRepository(MisVendor)
-    private readonly vendorRepo: Repository<MisVendor>,
+    @InjectRepository(VendorDetails)
+    private readonly vendorRepo: Repository<VendorDetails>,
 
     @InjectRepository(User)
     private readonly usersRepo: Repository<User>,
@@ -94,8 +94,8 @@ export class VendorService {
     await queryRunner.startTransaction();
 
     let savedUser: User;
-    let savedVendor: MisVendor;
-    let savedDocs: MisVendorDocs[] = [];
+    let savedVendor: VendorDetails;
+    let savedDocs: VendorDocs[] = [];
 
     const role = await this.roleRepo.findOne({
       where: {
@@ -116,8 +116,8 @@ export class VendorService {
         role: role,
       });
       savedUser = await queryRunner.manager.save(User, user);
-      const vendor = queryRunner.manager.create(MisVendor, {
-        misUserId: savedUser.id,
+      const vendor = queryRunner.manager.create(VendorDetails, {
+        userId: savedUser.id,
         cnic: dto.cnic,
         firstName: dto.firstName,
         lastName: dto.lastName,
@@ -128,18 +128,18 @@ export class VendorService {
         email: dto.email,
         address: dto.address,
         bankAccountDetails: dto.bankAccountDetails,
-      });
-      savedVendor = await queryRunner.manager.save(MisVendor, vendor);
+      } as VendorDetails);
+      savedVendor = await queryRunner.manager.save(VendorDetails, vendor);
 
       const docEntities = uploaded.map(({ doc, documentPathForDb }) =>
-        queryRunner.manager.create(MisVendorDocs, {
+        queryRunner.manager.create(VendorDocs, {
           vendor: savedVendor,
           documentName: doc.originalname,
           documentPath: documentPathForDb,
         }),
       );
 
-      savedDocs = await queryRunner.manager.save(MisVendorDocs, docEntities);
+      savedDocs = await queryRunner.manager.save(VendorDocs, docEntities);
 
       await queryRunner.commitTransaction();
     } catch (err: any) {
@@ -177,8 +177,8 @@ export class VendorService {
 
     return {
       message: 'Vendor created',
-      mis_user_id: savedUser.id,
-      mis_vendor_id: savedVendor.id,
+      userId: savedUser.id,
+      vendorId: savedVendor.id,
       documents: savedDocs.map((d) => ({
         id: d.id,
         name: d.documentName,
@@ -277,7 +277,7 @@ export class VendorService {
     await queryRunner.startTransaction();
 
     try {
-      const vendor = await queryRunner.manager.findOne(MisVendor, {
+      const vendor = await queryRunner.manager.findOne(VendorDetails, {
         where: { id: vendorId },
       });
       if (!vendor) throw new NotFoundException('Vendor not found');
@@ -295,11 +295,11 @@ export class VendorService {
       if (dto.bankAccountDetails !== undefined)
         vendor.bankAccountDetails = dto.bankAccountDetails;
 
-      await queryRunner.manager.save(MisVendor, vendor);
+      await queryRunner.manager.save(VendorDetails, vendor);
 
-      if (vendor.misUserId) {
+      if (vendor.userId) {
         const user = await queryRunner.manager.findOne(User, {
-          where: { id: vendor.misUserId },
+          where: { id: vendor.userId },
         });
 
         if (user) {
@@ -316,7 +316,7 @@ export class VendorService {
         }
       }
 
-      const updatedVendor = await queryRunner.manager.findOne(MisVendor, {
+      const updatedVendor = await queryRunner.manager.findOne(VendorDetails, {
         where: { id: vendor.id },
         relations: { documents: true },
       });
@@ -348,19 +348,19 @@ export class VendorService {
 
   private async attachDocument(
     queryRunner: QueryRunner,
-    vendor: MisVendor,
+    vendor: VendorDetails,
     document: Express.Multer.File,
-  ): Promise<MisVendorDocs> {
+  ): Promise<VendorDocs> {
     const absPath = document.path.replace(/\\/g, '/');
 
     const documentPathForDb = this.toUploadsRelative(absPath);
-    const doc = queryRunner.manager.create(MisVendorDocs, {
+    const doc = queryRunner.manager.create(VendorDocs, {
       vendor,
       documentName: document.originalname,
       documentPath: documentPathForDb,
     });
 
-    return queryRunner.manager.save(MisVendorDocs, doc);
+    return queryRunner.manager.save(VendorDocs, doc);
   }
 
   async deleteVendorDocs(vendorId: number, docId?: number) {
@@ -371,16 +371,16 @@ export class VendorService {
     const absPathsToDelete: string[] = [];
 
     try {
-      const vendor = await queryRunner.manager.findOne(MisVendor, {
+      const vendor = await queryRunner.manager.findOne(VendorDetails, {
         where: { id: vendorId },
       });
 
       if (!vendor) throw new NotFoundException('Vendor not found');
 
-      let docs: MisVendorDocs[] = [];
+      let docs: VendorDocs[] = [];
 
       if (docId !== undefined) {
-        const one = await queryRunner.manager.findOne(MisVendorDocs, {
+        const one = await queryRunner.manager.findOne(VendorDocs, {
           where: {
             id: docId,
             vendor: { id: vendorId },
@@ -392,7 +392,7 @@ export class VendorService {
           throw new NotFoundException('Document not found for this vendor');
         docs = [one];
       } else {
-        docs = await queryRunner.manager.find(MisVendorDocs, {
+        docs = await queryRunner.manager.find(VendorDocs, {
           where: { vendor: { id: vendorId } },
           relations: ['vendor'],
         });
@@ -416,7 +416,7 @@ export class VendorService {
         );
         absPathsToDelete.push(absPath);
 
-        await queryRunner.manager.remove(MisVendorDocs, d);
+        await queryRunner.manager.remove(VendorDocs, d);
       }
 
       await queryRunner.commitTransaction();
@@ -462,7 +462,7 @@ export class VendorService {
     }
   }
 
-  async getVendorById(vendorId: number): Promise<MisVendor> {
+  async getVendorById(vendorId: number): Promise<VendorDetails> {
     const vendor = await this.vendorRepo.findOne({
       where: { id: vendorId },
       relations: {
@@ -490,9 +490,6 @@ export class VendorService {
   ) {
     this.ensureNonEmpty(dto.items);
 
-    const misVendor = this.getVendorById(vendorId);
-    const userId = (await misVendor).misUserId;
-
     return this.dataSource.transaction(async (manager) => {
       const { start, end } = parseFiscalYear(dto.contractYear);
 
@@ -501,7 +498,6 @@ export class VendorService {
       const entities = this.buildEntities(
         manager,
         vendorId,
-        userId,
         dto.contractYear,
         start,
         end,
@@ -538,7 +534,6 @@ export class VendorService {
 
   private buildEntities(
     manager: EntityManager,
-    vendorId: number,
     userId: number,
     contractYear: string,
     start: Date,
@@ -584,10 +579,6 @@ export class VendorService {
   async createForYear(vendorId: number, dto: ReplaceVendorMedicinesDto) {
     this.ensureNonEmpty(dto.items);
     const { start, end } = parseFiscalYear(dto.contractYear);
-
-    const misVendor = this.getVendorById(vendorId);
-    const userId = (await misVendor).misUserId;
-
     return this.dataSource.transaction(async (manager) => {
       const exists = await this.anyExistsForYear(
         manager,
@@ -602,7 +593,7 @@ export class VendorService {
       const entities = this.buildEntities(
         manager,
         vendorId,
-        userId,
+
         dto.contractYear,
         start,
         end,

@@ -1,14 +1,14 @@
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
-import { MisVendorDocs } from './vendorDocs.entity';
+import { VendorDocs } from './vendorDocs.entity';
 import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
 
 @Entity({ name: 'mis_vendor_details' })
-export class MisVendor {
+export class VendorDetails {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'int', name: 'mis_user_id', unique: true })
-  misUserId: number;
+  @Column({ type: 'int', name: 'user_id', unique: true })
+  userId: number;
 
   @Column({ type: 'varchar', length: 15 })
   cnic: string;
@@ -40,8 +40,8 @@ export class MisVendor {
   @Column({ type: 'text', name: 'bank_account_details' })
   bankAccountDetails: string;
 
-  @OneToMany(() => MisVendorDocs, (doc) => doc.vendor)
-  documents: MisVendorDocs[];
+  @OneToMany(() => VendorDocs, (doc) => doc.vendor)
+  documents: VendorDocs[];
 
   @OneToMany(() => VendorMedicine, (vendorMedicine) => vendorMedicine.vendor)
   vendorMedicines: VendorMedicine[];
