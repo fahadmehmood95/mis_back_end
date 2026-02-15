@@ -1,0 +1,155 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import {
+  DataSource,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  QueryRunner,
+  Repository,
+} from 'typeorm';
+import { ProcurementOrder } from './entities/procurement-order.entity';
+import { ProcurementOrderDetails } from './entities/procurement-order-details.entity';
+import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
+import {
+  ProcurementOrderRequestDto,
+  CreateProcurementOrdersDto,
+} from './dto/procurement-order-request.dto';
+import { OrderProcurementStatus } from 'src/common/app.constants';
+
+@Injectable()
+export class ProcurementOrderService {
+  constructor(
+    @InjectRepository(ProcurementOrder)
+    private readonly orderRepo: Repository<ProcurementOrder>,
+
+    @InjectRepository(ProcurementOrderDetails)
+    private readonly orderDetailsRepo: Repository<ProcurementOrderDetails>,
+
+    @InjectRepository(VendorMedicine)
+    private readonly vendorMedicineRepo: Repository<VendorMedicine>,
+
+    private readonly dataSource: DataSource,
+  ) {}
+
+  async create(dto: CreateProcurementOrdersDto, createdById: number) {
+    const ordersByUser = new Map<number, ProcurementOrderRequestDto[]>();
+
+    for (const item of dto.orders) {
+      const existing = ordersByUser.get(item.userId) ?? [];
+      existing.push(item);
+      ordersByUser.set(item.userId, existing);
+    }
+
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const createdOrders: ProcurementOrder[] = [];
+
+      for (const [userId, items] of ordersByUser) {
+        const priceMap = await this.validateVendorMedicines(userId, items);
+
+        const order = this.orderRepo.create({
+          userId,
+          orderStatus: OrderProcurementStatus.SENT_TO_VENDOR,
+          orderNumber: '',
+          createdById,
+        });
+
+        const savedOrder = await this.generateNumberAndSave(order, queryRunner);
+
+        await this.saveOrderDetails(
+          savedOrder.id,
+          items,
+          priceMap,
+          queryRunner,
+        );
+
+        createdOrders.push(savedOrder);
+      }
+
+      await queryRunner.commitTransaction();
+      return createdOrders;
+    } catch (err) {
+      console.error('Procurement order creation failed:', err);
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
+      throw err;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  private async saveOrderDetails(
+    orderId: number,
+    items: ProcurementOrderRequestDto[],
+    priceMap: Map<string, number>,
+    queryRunner: QueryRunner,
+  ): Promise<ProcurementOrderDetails[]> {
+    const details = items.map((item) => {
+      const key = `${item.medicineId}-${item.variantId}`;
+      const unitPrice = priceMap.get(key)!;
+      return this.orderDetailsRepo.create({
+        procurementOrderId: orderId,
+        medicineId: item.medicineId,
+        medicineVariantId: item.variantId,
+        unitPrice,
+        quantity: item.quantity,
+        totalPrice: unitPrice * item.quantity,
+      });
+    });
+
+    return queryRunner.manager.save(this.orderDetailsRepo.target, details);
+  }
+
+  private async validateVendorMedicines(
+    userId: number,
+    items: ProcurementOrderRequestDto[],
+  ): Promise<Map<string, number>> {
+    const today = new Date();
+
+    const vendorMedicines = await this.vendorMedicineRepo.find({
+      where: items.map((item) => ({
+        userId,
+        medicineId: item.medicineId,
+        variantId: item.variantId,
+        contractStartDate: LessThanOrEqual(today),
+        contractEndDate: MoreThanOrEqual(today),
+      })),
+    });
+
+    const priceMap = new Map<string, number>();
+    for (const vm of vendorMedicines) {
+      priceMap.set(`${vm.medicineId}-${vm.variantId}`, vm.unitPrice);
+    }
+
+    // check if any invalid variant with medicine has been added. Server side validation
+    for (const item of items) {
+      const key = `${item.medicineId}-${item.variantId}`;
+      if (!priceMap.has(key)) {
+        throw new BadRequestException(
+          `No active contract found for userId ${userId}, medicineId ${item.medicineId}, variantId ${item.variantId}`,
+        );
+      }
+    }
+
+    return priceMap;
+  }
+
+  private async generateNumberAndSave(
+    order: ProcurementOrder,
+    queryRunner: QueryRunner,
+  ): Promise<ProcurementOrder> {
+    const savedOrder = await queryRunner.manager.save(
+      this.orderRepo.target,
+      order,
+    );
+
+    const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    savedOrder.orderNumber = `PO-${datePart}-${savedOrder.id}`;
+
+    return queryRunner.manager.save(this.orderRepo.target, savedOrder);
+  }
+}

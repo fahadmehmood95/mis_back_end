@@ -14,6 +14,6 @@ export class ProcurementOrder extends BaseEntityInfo {
   @Column({ name: 'order_status', type: 'enum', enum: OrderProcurementStatus })
   orderStatus: OrderProcurementStatus;
 
-  @Column({ name: 'order_number', type: 'string' })
+  @Column({ name: 'order_number', type: 'varchar' })
   orderNumber: string;
 }

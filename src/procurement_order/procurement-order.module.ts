@@ -1,0 +1,23 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ProcurementOrder } from './entities/procurement-order.entity';
+import { ProcurementOrderDetails } from './entities/procurement-order-details.entity';
+import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
+import { ProcurementOrderService } from './procurement-order.service';
+import { ProcurementOrderController } from './proceurement-order.controller';
+import { AuthModule } from 'src/auth/auth.module';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      ProcurementOrder,
+      ProcurementOrderDetails,
+      VendorMedicine,
+    ]),
+    AuthModule,
+  ],
+  controllers: [ProcurementOrderController],
+  providers: [ProcurementOrderService],
+  exports: [ProcurementOrderService],
+})
+export class ProcurementOrderModule {}

@@ -14,12 +14,12 @@ export class ProcurementOrderDetails {
   @Column({ name: 'medicine_variants_id', type: 'int' })
   medicineVariantId: number;
 
-  @Column({ name: 'unit_price', type: 'int' })
+  @Column({ name: 'unit_price', type: 'float' })
   unitPrice: number;
 
   @Column({ name: 'quantity', type: 'int' })
   quantity: number;
 
-  @Column({ name: 'total_price', type: 'int' })
+  @Column({ name: 'total_price', type: 'float' })
   totalPrice: number;
 }

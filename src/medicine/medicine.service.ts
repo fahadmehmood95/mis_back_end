@@ -4,15 +4,15 @@ import { Repository } from 'typeorm';
 import { successResponse } from 'src/common/utils/response.util';
 import { ApiResponseMessages } from 'src/common/api-messages.constants';
 import { ExceptionUtility } from 'src/common/utils/helper.util';
-import { MedicineVariant } from './entities/medicine-variant.entity';
+import { Medicine } from './entities/medicine.entity';
 import { GetMedicinesFiltersDto } from './dto/get-medicines-filters.dto';
 import { GetMedicinesResponseDto } from './dto/medicine-response.dto';
 
 @Injectable()
 export class MedicineService {
   constructor(
-    @InjectRepository(MedicineVariant)
-    private readonly medicineVariantRepository: Repository<MedicineVariant>,
+    @InjectRepository(Medicine)
+    private readonly medicineRepository: Repository<Medicine>,
   ) {}
 
   async getMedicines(
@@ -23,9 +23,9 @@ export class MedicineService {
       const limit = filters.limit || 10;
       const skip = (page - 1) * limit;
 
-      const queryBuilder = this.medicineVariantRepository
-        .createQueryBuilder('variant')
-        .leftJoinAndSelect('variant.medicine', 'medicine');
+      const queryBuilder = this.medicineRepository
+        .createQueryBuilder('medicine')
+        .leftJoinAndSelect('medicine.variants', 'variant');
 
       if (filters.name) {
         queryBuilder.andWhere('medicine.name ILIKE :name', {
