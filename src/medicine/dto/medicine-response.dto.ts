@@ -27,7 +27,7 @@ export class MedicineDto {
   updated_at: Date;
 }
 
-export class MedicineVariantResponseDto {
+export class VariantDto {
   @ApiProperty({ example: 1 })
   id: number;
 
@@ -36,9 +36,29 @@ export class MedicineVariantResponseDto {
 
   @ApiProperty({ enum: MedicineUnit, example: MedicineUnit.TABLET })
   unit: MedicineUnit;
+}
 
-  @ApiProperty({ type: MedicineDto })
-  medicine: MedicineDto;
+export class MedicineResponseDto {
+  @ApiProperty({ example: 1 })
+  id: number;
+
+  @ApiProperty({ example: 'Paracetamol' })
+  name: string;
+
+  @ApiPropertyOptional({ example: 'Acetaminophen' })
+  generic_name: string;
+
+  @ApiPropertyOptional({ example: 'Pain reliever and fever reducer' })
+  description: string;
+
+  @ApiProperty({ example: 'Analgesic' })
+  category: string;
+
+  @ApiProperty({ example: false })
+  contraceptive: boolean;
+
+  @ApiProperty({ type: [VariantDto] })
+  variants: VariantDto[];
 }
 
 export class GetMedicinesResponseDto {
@@ -51,8 +71,8 @@ export class GetMedicinesResponseDto {
   @ApiProperty({ example: 'Medicines fetched successfully' })
   message: string;
 
-  @ApiProperty({ type: [MedicineVariantResponseDto] })
-  data: MedicineVariantResponseDto[];
+  @ApiProperty({ type: [MedicineResponseDto] })
+  data: MedicineResponseDto[];
 
   @ApiProperty({ example: 1 })
   page: number;
