@@ -227,7 +227,7 @@ export class UsersService {
     updateUserProfileDto: UpdateUserProfileDto,
   ): Promise<void> {
     try {
-      const userId = ((request as any).user as any)?.sub;
+      const userId = ((request as any).user as any)?.userId;
 
       let user = await this.usersRepository.findOneOrFail({
         where: { id: userId },
