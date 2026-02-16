@@ -11,6 +11,8 @@ import { GetMedicineVariantsQueryDto } from './dto/get-medicine-variant.dto';
 import { GetVendorMedicineQueryDto } from './dto/get-vendor-medicine-query.dto';
 import { MedicineVariantWithMedicineDto } from './dto/medicine-variant-response.dto';
 import { VendorMedicineResponseDto } from './dto/vendor-medicine-response.dto';
+import { VendorsByMedicineVariantResponseDto } from './dto/get-vendor-medicine-variant-response.dto';
+import { GetVendorsByMedicineVariantQueryDto } from './dto/get-vendor-medicine-variant.dto';
 
 @ApiTags('Vendor Medicines')
 @ApiBearerAuth()
@@ -31,6 +33,24 @@ export class VendorMedicineController {
     return this.vendorMedicineService.getMedicineVariants({
       medicineId,
       medicineName: q.medicineName,
+    });
+  }
+
+  @Get('vendors')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Get vendors that have a medicine+variant rate for the current contract year',
+  })
+  @ApiOkResponse({ type: VendorsByMedicineVariantResponseDto })
+  async getVendorsByMedicineVariant(
+    @Query() q: GetVendorsByMedicineVariantQueryDto,
+  ) {
+    return this.vendorMedicineService.getVendorsByMedicineVariant({
+      medicineId: q.medicineId,
+      variantId: q.variantId,
+      page: q.page,
+      limit: q.limit,
     });
   }
 

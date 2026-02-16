@@ -5,10 +5,16 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { VendorMedicine } from './entities/vendor-medicines.entity';
 import { Medicine } from 'src/medicine/entities/medicine.entity';
 import { MedicineVariant } from 'src/medicine/entities/medicine-variant.entity';
+import { VendorDetails } from 'src/vendor/entities/vendor-details.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([VendorMedicine, Medicine, MedicineVariant]),
+    TypeOrmModule.forFeature([
+      VendorMedicine,
+      Medicine,
+      MedicineVariant,
+      VendorDetails,
+    ]),
   ],
   controllers: [VendorMedicineController],
   providers: [VendorMedicineService],

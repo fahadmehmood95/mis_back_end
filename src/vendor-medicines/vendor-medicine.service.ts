@@ -3,13 +3,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, ILike, Repository } from 'typeorm';
+import { DataSource, ILike, In, Repository } from 'typeorm';
 import { GetVendorMedicineQueryDto } from './dto/get-vendor-medicine-query.dto';
 import { CONTRACT_YEAR_REGEX } from './dto/update-vendor-medicines.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { VendorMedicine } from './entities/vendor-medicines.entity';
 import { Medicine } from 'src/medicine/entities/medicine.entity';
 import { MedicineVariant } from 'src/medicine/entities/medicine-variant.entity';
+import { VendorDetails } from 'src/vendor/entities/vendor-details.entity';
 
 @Injectable()
 export class VendorMedicineService {
@@ -20,6 +21,9 @@ export class VendorMedicineService {
 
     @InjectRepository(Medicine)
     private readonly medicineRepo: Repository<Medicine>,
+
+    @InjectRepository(VendorDetails)
+    private readonly vendorDetailsRepo: Repository<VendorDetails>,
 
     @InjectRepository(MedicineVariant)
     private readonly variantRepo: Repository<MedicineVariant>,
@@ -88,6 +92,69 @@ export class VendorMedicineService {
         limit,
         total,
         totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  private getContractYearForDate(date: Date): string {
+    const year = date.getUTCFullYear();
+    const month = date.getUTCMonth() + 1;
+
+    const startYear = month >= 7 ? year : year - 1;
+    const endYear = startYear + 1;
+    return `${startYear}-${endYear}`;
+  }
+
+  async getVendorsByMedicineVariant(params: {
+    medicineId: number;
+    variantId: number;
+    page?: number;
+    limit?: number;
+  }) {
+    const { medicineId, variantId } = params;
+    const page = params.page ?? 1;
+    const limit = params.limit ?? 10;
+
+    const today = new Date();
+    const contractYear = this.getContractYearForDate(today);
+
+    const rows = await this.vendorMedicineRepo
+      .createQueryBuilder('vm')
+      .select('DISTINCT vm.userId', 'userId')
+      .where('vm.medicineId = :medicineId', { medicineId })
+      .andWhere('vm.variantId = :variantId', { variantId })
+      .andWhere('vm.contractYear = :contractYear', { contractYear })
+      .andWhere(
+        'vm.contractStartDate <= :today AND vm.contractEndDate >= :today',
+        {
+          today: today.toISOString().slice(0, 10),
+        },
+      )
+      .getRawMany<{ userId: number }>();
+
+    const userIds = rows.map((r) => Number(r.userId)).filter(Boolean);
+
+    if (userIds.length === 0) {
+      throw new NotFoundException(
+        'No vendors found for this medicine/variant in current contract year',
+      );
+    }
+
+    const [data, total] = await this.vendorDetailsRepo.findAndCount({
+      where: { userId: In(userIds) },
+      order: { id: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+
+    return {
+      data,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        contractYear,
       },
     };
   }
