@@ -34,7 +34,7 @@ import { JwtPmiAuthGuard } from 'src/auth/guards/jwt-pmi-auth.guard';
 import { JwtPmiOrAdminAuthGuard } from 'src/auth/guards/jwt-pmi-or-admin.guard';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorDocInterceptor } from 'src/common/uploads/file-interceptors';
-import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/entities/dto/create-vendor-medicines.dto';
+import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/dto/create-vendor-medicines.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { VendorDocs } from './entities/vendor-docs.entity';
 import { Repository } from 'typeorm';
