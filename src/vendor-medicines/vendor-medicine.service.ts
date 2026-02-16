@@ -3,11 +3,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, ILike, Repository } from 'typeorm';
 import { GetVendorMedicineQueryDto } from './dto/get-vendor-medicine-query.dto';
 import { CONTRACT_YEAR_REGEX } from './dto/update-vendor-medicines.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { VendorMedicine } from './entities/vendor-medicines.entity';
+import { Medicine } from 'src/medicine/entities/medicine.entity';
+import { MedicineVariant } from 'src/medicine/entities/medicine-variant.entity';
 
 @Injectable()
 export class VendorMedicineService {
@@ -15,6 +17,12 @@ export class VendorMedicineService {
     private readonly dataSource: DataSource,
     @InjectRepository(VendorMedicine)
     private readonly vendorMedicineRepo: Repository<VendorMedicine>,
+
+    @InjectRepository(Medicine)
+    private readonly medicineRepo: Repository<Medicine>,
+
+    @InjectRepository(MedicineVariant)
+    private readonly variantRepo: Repository<MedicineVariant>,
   ) {}
 
   async getMedicineVariants(params: {
@@ -28,39 +36,23 @@ export class VendorMedicineService {
       throw new BadRequestException('Provide medicineId or medicineName');
     }
 
-    let resolvedId = medicineId;
+    const medicine = medicineId
+      ? await this.medicineRepo.findOne({
+          where: { id: medicineId },
+          select: { id: true, name: true },
+        })
+      : await this.medicineRepo.findOne({
+          where: { name: ILike(`%${medicineName}%`) },
+          order: { id: 'ASC' },
+          select: { id: true, name: true },
+        });
 
-    if (!resolvedId) {
-      const rows = await this.dataSource.query(
-        `
-        SELECT id, name
-        FROM medicines
-        WHERE name ILIKE $1
-        ORDER BY id ASC
-        LIMIT 1
-        `,
-        [`%${medicineName}%`],
-      );
+    if (!medicine) throw new NotFoundException('Medicine not found');
 
-      resolvedId = rows?.[0]?.id;
-      if (!resolvedId) throw new NotFoundException('Medicine not found');
-    }
-
-    const variants = await this.dataSource.query(
-      `
-        SELECT
-          v.id AS "variantId",
-          v.medicine_id AS "medicineId",
-          m.name AS "medicineName",
-          v.strength AS "strength",
-          v.unit AS "type"
-        FROM medicine_variants v
-        INNER JOIN medicines m ON m.id = v.medicine_id
-        WHERE v.medicine_id = $1
-        ORDER BY v.id ASC
-      `,
-      [resolvedId],
-    );
+    const variants = await this.variantRepo.find({
+      where: { medicine: { id: medicine.id } },
+      order: { id: 'ASC' },
+    });
 
     return variants;
   }
