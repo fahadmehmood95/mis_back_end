@@ -199,37 +199,41 @@ export class VendorService {
       limit = 20,
     } = filters;
 
-    const qb = this.vendorRepo
-      .createQueryBuilder('v')
-      .leftJoinAndSelect('v.documents', 'd');
+    const qb = this.usersRepo
+      .createQueryBuilder('u')
+      .leftJoinAndSelect('u.vendorDetails', 'vd')
+      .leftJoinAndSelect('u.documents', 'd')
+      .where('vd.id IS NOT NULL');
 
     if (taxNtnNo) {
-      qb.andWhere('v.taxNtnNo ILIKE :taxNtnNo', { taxNtnNo: `%${taxNtnNo}%` });
+      qb.andWhere('vd.taxNtnNo ILIKE :taxNtnNo', { taxNtnNo: `%${taxNtnNo}%` });
+    }
+
+    if (licenseRegistrationNo) {
+      qb.andWhere('vd.licenseRegistrationNo ILIKE :licenseRegistrationNo', {
+        licenseRegistrationNo: `%${licenseRegistrationNo}%`,
+      });
     }
 
     if (firstName) {
-      qb.andWhere('v.firstName ILIKE :firstName', {
+      qb.andWhere('u.first_name ILIKE :firstName', {
         firstName: `%${firstName}%`,
       });
     }
 
     if (lastName) {
-      qb.andWhere('v.lastName ILIKE :lastName', { lastName: `%${lastName}%` });
+      qb.andWhere('u.last_name ILIKE :lastName', { lastName: `%${lastName}%` });
     }
 
     if (email) {
-      qb.andWhere('v.email ILIKE :email', { email: `%${email}%` });
+      qb.andWhere('u.email ILIKE :email', { email: `%${email}%` });
     }
 
-    if (licenseRegistrationNo) {
-      qb.andWhere('v.licenseRegistrationNo ILIKE :licenseRegistrationNo', {
-        licenseRegistrationNo: `%${licenseRegistrationNo}%`,
-      });
-    }
-
-    qb.orderBy('v.id', 'DESC')
+    qb.orderBy('u.id', 'DESC')
       .skip((page - 1) * limit)
       .take(limit);
+
+    qb.distinct(true);
 
     const [data, total] = await qb.getManyAndCount();
 
