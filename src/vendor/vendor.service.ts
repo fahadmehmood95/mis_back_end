@@ -31,8 +31,8 @@ import { Role } from 'src/roles/entities/role.entity';
 import { RoleName } from 'src/common/enums/enums';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
-import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/entities/dto/create-vendor-medicines.dto';
 import { GetVendorMedicinesQueryDto } from './dto/get-vendor-medicine.dto';
+import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/dto/create-vendor-medicines.dto';
 
 const CONTRACT_YEAR_REGEX = /^\d{4}-\d{4}$/;
 
@@ -599,7 +599,6 @@ export class VendorService {
       const entities = this.buildEntities(
         manager,
         vendorId,
-
         dto.contractYear,
         start,
         end,
