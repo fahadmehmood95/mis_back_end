@@ -1,6 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
 import { BaseEntityInfo } from 'src/common/common.entities';
 import { OrderProcurementStatus } from 'src/common/app.constants';
+import { ProcurementOrderDetails } from './procurement-order-details.entity';
 
 @Entity('mis_procurement_order')
 export class ProcurementOrder extends BaseEntityInfo {
@@ -16,4 +17,7 @@ export class ProcurementOrder extends BaseEntityInfo {
 
   @Column({ name: 'order_number', type: 'varchar' })
   orderNumber: string;
+
+  @OneToMany(() => ProcurementOrderDetails, (detail) => detail.order)
+  details: ProcurementOrderDetails[];
 }

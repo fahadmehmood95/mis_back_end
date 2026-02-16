@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   DataSource,
@@ -15,6 +19,8 @@ import {
   CreateProcurementOrdersDto,
 } from './dto/procurement-order-request.dto';
 import { OrderProcurementStatus } from 'src/common/app.constants';
+import { GetProcurementOrdersFiltersDto } from './dto/get-procurement-orders-filters.dto';
+import { successResponse } from 'src/common/utils/response.util';
 
 @Injectable()
 export class ProcurementOrderService {
@@ -80,6 +86,70 @@ export class ProcurementOrderService {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  async findAll(filters: GetProcurementOrdersFiltersDto, createdById?: number) {
+    const page = filters.page || 1;
+    const limit = filters.limit || 10;
+    const skip = (page - 1) * limit;
+
+    const qb = this.orderRepo
+      .createQueryBuilder('order')
+      .orderBy('order.createdAt', 'DESC');
+
+    if (createdById) {
+      qb.andWhere('order.createdById = :createdById', { createdById });
+    }
+
+    if (filters.orderNumber) {
+      qb.andWhere('order.orderNumber ILIKE :orderNumber', {
+        orderNumber: `%${filters.orderNumber}%`,
+      });
+    }
+
+    if (filters.orderStatus) {
+      qb.andWhere('order.orderStatus = :orderStatus', {
+        orderStatus: filters.orderStatus,
+      });
+    }
+
+    if (filters.userId) {
+      qb.andWhere('order.userId = :userId', {
+        userId: filters.userId,
+      });
+    }
+
+    qb.skip(skip).take(limit);
+
+    const [data, count] = await qb.getManyAndCount();
+
+    const message =
+      count === 0 ? 'No Data Found' : 'Procurement orders fetched successfully';
+
+    return successResponse(data, message, 200, page, limit, count);
+  }
+
+  async findById(id: number, createdById?: number): Promise<ProcurementOrder> {
+    const where: any = { id };
+    if (createdById) {
+      where.createdById = createdById;
+    }
+
+    const order = await this.orderRepo.findOne({
+      where,
+      relations: {
+        details: {
+          medicine: true,
+          variant: true,
+        },
+      },
+    });
+
+    if (!order) {
+      throw new NotFoundException(`Procurement order with id ${id} not found`);
+    }
+
+    return order;
   }
 
   private async saveOrderDetails(
