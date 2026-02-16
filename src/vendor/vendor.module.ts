@@ -10,10 +10,19 @@ import { ServiceUtility } from 'src/common/utils/service-utils.common';
 import { JwtPmiOrAdminAuthGuard } from 'src/auth/guards/jwt-pmi-or-admin.guard';
 import { AuthModule } from 'src/auth/auth.module';
 import { Role } from 'src/roles/entities/role.entity';
+import { ProcurementOrder } from 'src/procurement_order/entities/procurement-order.entity';
+import { ProcurementOrderDetails } from 'src/procurement_order/entities/procurement-order-details.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, VendorDetails, VendorDocs, Role]),
+    TypeOrmModule.forFeature([
+      User,
+      VendorDetails,
+      VendorDocs,
+      Role,
+      ProcurementOrder,
+      ProcurementOrderDetails,
+    ]),
     MailModule,
     AuthModule,
   ],

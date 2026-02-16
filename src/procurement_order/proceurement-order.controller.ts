@@ -6,6 +6,7 @@ import {
   ParseIntPipe,
   Post,
   Query,
+  Req,
   Request,
   UseGuards,
 } from '@nestjs/common';
@@ -27,7 +28,7 @@ import { JwtDHOAuthGuard } from 'src/auth/guards/jwt-dho-auth.guard';
 import { RoleName } from 'src/common/enums/enums';
 
 @ApiTags('Procurement Orders')
-//@UseGuards(JwtDHOAuthGuard)
+@UseGuards(JwtDHOAuthGuard)
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({
   description: 'Unauthorized - token missing or invalid',
@@ -48,7 +49,7 @@ export class ProcurementOrderController {
     @Body() dto: CreateProcurementOrdersDto,
     @Request() request: Request,
   ) {
-    const userId = ((request as any).user as any)?.sub;
+    const userId = ((request as any).user as any)?.userId;
     return this.orderService.create(dto, userId);
   }
 
@@ -61,11 +62,11 @@ export class ProcurementOrderController {
   @ApiOkResponse({ description: 'Procurement orders fetched successfully' })
   async findAll(
     @Query() filters: GetProcurementOrdersFiltersDto,
-    @Request() request: Request,
+    @Req() request: Request,
   ) {
     const user = (request as any).user;
-    const role = user?.role ?? user?.role_name ?? user?.roleName;
-    const createdById = role === RoleName.ADMIN ? undefined : user?.sub;
+    const role = user?.role;
+    const createdById = role === RoleName.ADMIN ? undefined : user?.userId;
     return this.orderService.findAll(filters, createdById);
   }
 
@@ -83,8 +84,8 @@ export class ProcurementOrderController {
     @Request() request: Request,
   ) {
     const user = (request as any).user;
-    const role = user?.role ?? user?.role_name ?? user?.roleName;
-    const createdById = role === RoleName.ADMIN ? undefined : user?.sub;
+    const role = user?.role;
+    const createdById = role === RoleName.ADMIN ? undefined : user?.userId;
     return this.orderService.findById(id, createdById);
   }
 }

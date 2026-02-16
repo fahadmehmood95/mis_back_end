@@ -20,10 +20,13 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiConsumes,
+  ApiForbiddenResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiParam,
   ApiQuery,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Response } from 'express';
 import { Res } from '@nestjs/common';
@@ -32,6 +35,7 @@ import { VendorService } from './vendor.service';
 import { GetVendorsFiltersDto } from './dto/get-vendors-filters.dto';
 import { JwtPmiAuthGuard } from 'src/auth/guards/jwt-pmi-auth.guard';
 import { JwtPmiOrAdminAuthGuard } from 'src/auth/guards/jwt-pmi-or-admin.guard';
+import { JwtVendorAuthGuard } from 'src/auth/guards/jwt-vendor-auth.guard';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorDocInterceptor } from 'src/common/uploads/file-interceptors';
 import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/dto/create-vendor-medicines.dto';
@@ -42,6 +46,7 @@ import { VendorListResponseDto } from './dto/vendor.responses.dto';
 import { UpdateVendorResponseDto } from './dto/update-vendor-response.dto';
 import { GetVendorByIdResponseDto } from './dto/get-vendor-by-id-response.dto';
 import { GetVendorMedicinesQueryDto } from './dto/get-vendor-medicine.dto';
+import { GetVendorProcurementOrdersDto } from './dto/get-vendor-procurement-orders.dto';
 
 @ApiTags('Vendor')
 @Controller('vendor')
@@ -52,6 +57,61 @@ export class VendorController {
     @InjectRepository(VendorDocs)
     private readonly vendorDocsRepo: Repository<VendorDocs>,
   ) {}
+
+  @Get('/procurement-orders')
+  @UseGuards(JwtVendorAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get procurement orders for the logged-in vendor' })
+  @ApiOkResponse({
+    description: 'Procurement orders fetched successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        status: { type: 'number', example: 200 },
+        data: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'number', example: 1 },
+              userId: { type: 'number', example: 5 },
+              orderStatus: { type: 'string', example: 'Sent to Vendor' },
+              orderNumber: { type: 'string', example: 'PO-20260217-1' },
+              details: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'number' },
+                    medicineId: { type: 'number' },
+                    medicineVariantId: { type: 'number' },
+                    unitPrice: { type: 'number' },
+                    quantity: { type: 'number' },
+                    totalPrice: { type: 'number' },
+                  },
+                },
+              },
+            },
+          },
+        },
+        message: { type: 'string' },
+        page: { type: 'number' },
+        limit: { type: 'number' },
+        count: { type: 'number' },
+        lastPage: { type: 'number' },
+      },
+    },
+  })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Vendor or Admin access only' })
+  async getVendorProcurementOrders(
+    @Req() request: Request,
+    @Query() filters: GetVendorProcurementOrdersDto,
+  ) {
+    const userId = ((request as any).user as any)?.userId;
+    return this.vendorService.getVendorProcurementOrders(userId, filters);
+  }
 
   @Get('/')
   @UseGuards(JwtPmiOrAdminAuthGuard)
