@@ -134,7 +134,7 @@ export class VendorService {
 
       const docEntities = uploaded.map(({ doc, documentPathForDb }) =>
         queryRunner.manager.create(VendorDocs, {
-          vendor: savedVendor,
+          user: savedUser,
           documentName: doc.originalname,
           documentPath: documentPathForDb,
         }),
