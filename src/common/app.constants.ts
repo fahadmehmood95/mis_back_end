@@ -18,11 +18,11 @@ export const MEDICINE_THRESHOLD = 1500;
 
 export enum OrderProcurementStatus {
   DRAFT = 'Draft',
-  SENT_TO_VENDOR = 'Sent to vendor',
-  ACKNOWLEDGED_BY_VENDOR = 'Acknowledged by vendor',
+  SENT_TO_VENDOR = 'Sent to Vendor',
+  ACKNOWLEDGED_BY_VENDOR = 'Acknowledged by Vendor',
   IN_PREPARATION = 'In preparation',
   DISPATCHED_BY_VENDOR = 'Dispatched by Vendor',
   RECEIVED_BY_DHO = 'Received by DHO',
-  GRN_GENERATED = 'GRN generated',
-  GRN_VERIFIED_APPROVED = 'GRN verified and approved',
+  GRN_GENERATED = 'GRN Generated',
+  GRN_VERIFIED_APPROVED = 'GRN Verified and Approved',
 }
