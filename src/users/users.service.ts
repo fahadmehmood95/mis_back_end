@@ -1,4 +1,6 @@
 import {
+  BadRequestException,
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -6,7 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Not, Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UserSearchDto } from './dto/search-user.dto';
@@ -15,17 +17,29 @@ import { Permission } from 'src/permissions/entities/permission.entity';
 import { UserPermission } from '../user-permissions/entities/user-permission.entity';
 import { RolePermission } from 'src/role-permisssions/entities/role-permisssion.entity';
 import * as bcrypt from 'bcrypt';
-import { RoleName } from 'src/common/enums/enums';
+import { RoleName, UserStatus } from 'src/common/enums/enums';
 import { UpdateUserProfileDto } from './dto/types';
 import { UserListResponseDto } from './dto/user-response.dto';
 import { ApiResponseMessages } from 'src/common/api-messages.constants';
 import { ExceptionUtility } from 'src/common/utils/helper.util';
+import { EditUserDto } from './dto/edit-user.dto';
+import { Role } from 'src/roles/entities/role.entity';
+import { District } from 'src/districts/entities/district.entity';
+import { MailService } from 'src/common/mail/mail.service';
 
 @Injectable()
 export class UsersService {
   constructor(
+    private readonly mailService: MailService,
+
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+
+    @InjectRepository(Role)
+    private readonly rolesRepository: Repository<Role>,
+
+    @InjectRepository(District)
+    private readonly districtsRepository: Repository<District>,
 
     private readonly dataSource: DataSource,
   ) {}
@@ -217,9 +231,11 @@ export class UsersService {
     if (!user) {
       return errorResponse('User not found', 404);
     }
+    user.status = UserStatus.INACTIVE;
 
-    await this.usersRepository.softRemove(user);
-    return successResponse(user, 'User deleted successfully', 200);
+    await this.usersRepository.save(user);
+
+    return successResponse(user, 'User deactivated successfully', 200);
   }
 
   public async updateProfile(
@@ -256,5 +272,64 @@ export class UsersService {
         ApiResponseMessages.USER_PROFILE_UPDATE_FAILED,
       );
     }
+  }
+
+  async updateUser(id: number, dto: EditUserDto): Promise<User> {
+    if (!dto || Object.keys(dto).length === 0) {
+      throw new BadRequestException('No fields provided');
+    }
+
+    const user = await this.usersRepository.findOne({
+      where: { id },
+      relations: { role: true, district: true },
+    });
+
+    if (!user) throw new NotFoundException(`User with id ${id} not found`);
+
+    if (dto.email) {
+      const existing = await this.usersRepository.findOne({
+        where: { email: dto.email, id: Not(id) },
+        select: ['id', 'email'],
+      });
+      if (existing) throw new ConflictException('Email is already in use');
+      user.email = dto.email;
+    }
+
+    if (dto.first_name !== undefined) user.first_name = dto.first_name;
+    if (dto.last_name !== undefined) user.last_name = dto.last_name;
+
+    if (dto.role_id !== undefined) {
+      if (dto.role_id === null) {
+        throw new BadRequestException(
+          'Role cannot be null. To remove role, assign a new valid role.',
+        );
+      } else {
+        const role = await this.rolesRepository.findOne({
+          where: { id: dto.role_id },
+        });
+        if (!role) throw new NotFoundException(`Role ${dto.role_id} not found`);
+        user.role = role;
+      }
+    }
+
+    if (dto.district_id !== undefined) {
+      if (dto.district_id === null) {
+        // throw new BadRequestException('District cannot be null. To remove district, assign a new valid district.');
+        // do nothing
+      } else {
+        const district = await this.districtsRepository.findOne({
+          where: { id: dto.district_id },
+        });
+        if (!district) {
+          throw new NotFoundException(`District ${dto.district_id} not found`);
+        }
+        user.district = district;
+        user.district_id = district.id;
+      }
+    }
+
+    const saved = await this.usersRepository.save(user);
+
+    return saved;
   }
 }

@@ -75,4 +75,44 @@ export class MailService {
       throw new InternalServerErrorException('Failed to send vendor email');
     }
   }
+
+  async sendNewPasswordEmail(
+    to: string,
+    fullName: string,
+    newPassword: string,
+  ) {
+    try {
+      const from = process.env.SMTP_FROM ?? 'no-reply@example.com';
+
+      await this.transporter.sendMail({
+        from,
+        to,
+        subject: 'Your New Temporary Password',
+        text: `Hi ${fullName},
+
+            Your password has been reset.
+
+            New temporary password: ${newPassword}
+
+            Please change it immediately after logging in.
+
+            Thanks`,
+        html: `
+        <p>Hi ${fullName},</p>
+        <p>Your password has been reset.</p>
+        <p><b>New temporary password:</b> ${newPassword}</p>
+        <p>Please change it immediately after logging in.</p>
+        <p>Thanks</p>
+      `,
+      });
+    } catch (err: any) {
+      this.logger.error(
+        `Failed to send new password email to ${to}: ${err?.message ?? err}`,
+        err?.stack,
+      );
+      throw new InternalServerErrorException(
+        'Failed to send new password email',
+      );
+    }
+  }
 }
