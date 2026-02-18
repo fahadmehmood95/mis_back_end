@@ -11,6 +11,7 @@ import {
   Delete,
   ParseIntPipe,
   Req,
+  Patch,
   Post,
   UploadedFiles,
   NotFoundException,
@@ -18,8 +19,10 @@ import {
 import {
   ApiBearerAuth,
   ApiBody,
+  ApiConflictResponse,
   ApiConsumes,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -115,6 +118,36 @@ export class VendorController {
     return this.procurementOrderService.getUserProcurementOrders(
       userId,
       filters,
+    );
+  }
+
+  @Patch('/:vendorId/procurement-order/:orderId/next-status')
+  @UseGuards(VendorRoleGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Advance procurement order to next status',
+    description:
+      'Vendor can move order status from "Sent to Vendor" through "Dispatched by Vendor". Throws conflict if order is beyond vendor-managed statuses.',
+  })
+  @ApiParam({ name: 'vendorId', type: Number, required: true, example: 1 })
+  @ApiParam({ name: 'orderId', type: Number, required: true, example: 1 })
+  @ApiOkResponse({ description: 'Order status advanced successfully' })
+  @ApiNotFoundResponse({
+    description: 'Procurement order not found for this vendor',
+  })
+  @ApiConflictResponse({
+    description: 'Order cannot be moved to the next status from vendor side',
+  })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Vendor or Admin access only' })
+  async advanceOrderStatus(
+    @Req() request: Request,
+    @Param('orderId', ParseIntPipe) orderId: number,
+  ) {
+    const vendorUserId = ((request as any).user as any)?.userId;
+    return this.procurementOrderService.advanceVendorOrderStatus(
+      orderId,
+      vendorUserId,
     );
   }
 
