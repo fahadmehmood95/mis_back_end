@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -250,6 +251,57 @@ export class ProcurementOrderService {
       return successResponse(data, message, 200, page, limit, count);
     } catch (err) {
       console.error('getUserProcurementOrders failed:', err);
+      throw err;
+    }
+  }
+
+  private static readonly VENDOR_STATUS_TRANSITION = new Map<
+    OrderProcurementStatus,
+    OrderProcurementStatus
+  >([
+    [
+      OrderProcurementStatus.SENT_TO_VENDOR,
+      OrderProcurementStatus.ACKNOWLEDGED_BY_VENDOR,
+    ],
+    [
+      OrderProcurementStatus.ACKNOWLEDGED_BY_VENDOR,
+      OrderProcurementStatus.IN_PREPARATION,
+    ],
+    [
+      OrderProcurementStatus.IN_PREPARATION,
+      OrderProcurementStatus.DISPATCHED_BY_VENDOR,
+    ],
+  ]);
+
+  async advanceVendorOrderStatus(
+    orderId: number,
+    vendorUserId: number,
+  ): Promise<ProcurementOrder> {
+    try {
+      const order = await this.orderRepo.findOne({
+        where: { id: orderId, userId: vendorUserId },
+      });
+
+      if (!order) {
+        throw new NotFoundException(
+          `Procurement order with id ${orderId} not found for this vendor`,
+        );
+      }
+
+      const nextStatus = ProcurementOrderService.VENDOR_STATUS_TRANSITION.get(
+        order.orderStatus as OrderProcurementStatus,
+      );
+
+      if (!nextStatus) {
+        throw new ConflictException(
+          `Order is currently "${order.orderStatus}". It cannot be moved to the next status from vendor side.`,
+        );
+      }
+
+      order.orderStatus = nextStatus;
+      return this.orderRepo.save(order);
+    } catch (err) {
+      console.error('advanceVendorOrderStatus failed:', err);
       throw err;
     }
   }
