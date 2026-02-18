@@ -9,10 +9,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { RoleName } from '../../common/enums/enums';
 
 @Injectable()
-export class JwtVendorAuthGuard
-  extends AuthGuard('jwt')
-  implements CanActivate
-{
+export class VendorRoleGuard extends AuthGuard('jwt') implements CanActivate {
   handleRequest(err: any, user: any, info: any) {
     if (err || !user) {
       throw err || new UnauthorizedException(info?.message ?? 'Unauthorized');
