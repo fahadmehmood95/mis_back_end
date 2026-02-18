@@ -24,11 +24,12 @@ import {
 import { ProcurementOrderService } from './procurement-order.service';
 import { CreateProcurementOrdersDto } from './dto/procurement-order-request.dto';
 import { GetProcurementOrdersFiltersDto } from './dto/get-procurement-orders-filters.dto';
-import { JwtDHOAuthGuard } from 'src/auth/guards/jwt-dho-auth.guard';
+import { DHORoleGuard } from 'src/auth/guards/dho-role.guard';
 import { RoleName } from 'src/common/enums/enums';
+import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
 
 @ApiTags('Procurement Orders')
-@UseGuards(JwtDHOAuthGuard)
+@UseGuards(JwtOrAuthGuard)
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({
   description: 'Unauthorized - token missing or invalid',
@@ -38,6 +39,7 @@ export class ProcurementOrderController {
   constructor(private readonly orderService: ProcurementOrderService) {}
 
   @Post()
+  @UseGuards(DHORoleGuard)
   @ApiOperation({
     summary: 'Create procurement orders',
     description:
@@ -54,6 +56,7 @@ export class ProcurementOrderController {
   }
 
   @Get()
+  @UseGuards(DHORoleGuard)
   @ApiOperation({
     summary: 'Get all procurement orders',
     description:
@@ -71,6 +74,7 @@ export class ProcurementOrderController {
   }
 
   @Get(':id')
+  @UseGuards(DHORoleGuard)
   @ApiOperation({
     summary: 'Get procurement order by ID',
     description:

@@ -20,6 +20,7 @@ import {
 } from './dto/procurement-order-request.dto';
 import { OrderProcurementStatus } from 'src/common/app.constants';
 import { GetProcurementOrdersFiltersDto } from './dto/get-procurement-orders-filters.dto';
+import { GetVendorProcurementOrdersDto } from 'src/vendor/dto/get-vendor-procurement-orders.dto';
 import { successResponse } from 'src/common/utils/response.util';
 
 @Injectable()
@@ -206,6 +207,51 @@ export class ProcurementOrderService {
     }
 
     return priceMap;
+  }
+
+  async getUserProcurementOrders(
+    vendorUserId: number,
+    filters: GetVendorProcurementOrdersDto,
+  ) {
+    try {
+      const page = filters.page || 1;
+      const limit = filters.limit || 10;
+      const skip = (page - 1) * limit;
+
+      const qb = this.orderRepo
+        .createQueryBuilder('order')
+        .leftJoinAndSelect('order.details', 'details')
+        .leftJoinAndSelect('details.medicine', 'medicine')
+        .leftJoinAndSelect('details.variant', 'variant')
+        .where('order.userId = :vendorUserId', { vendorUserId })
+        .orderBy('order.createdAt', 'DESC');
+
+      if (filters.orderNumber) {
+        qb.andWhere('order.orderNumber ILIKE :orderNumber', {
+          orderNumber: `%${filters.orderNumber}%`,
+        });
+      }
+
+      if (filters.orderStatus) {
+        qb.andWhere('order.orderStatus = :orderStatus', {
+          orderStatus: filters.orderStatus,
+        });
+      }
+
+      qb.skip(skip).take(limit);
+
+      const [data, count] = await qb.getManyAndCount();
+
+      const message =
+        count === 0
+          ? 'No Data Found'
+          : 'Procurement orders fetched successfully';
+
+      return successResponse(data, message, 200, page, limit, count);
+    } catch (err) {
+      console.error('getUserProcurementOrders failed:', err);
+      throw err;
+    }
   }
 
   private async generateNumberAndSave(

@@ -33,9 +33,6 @@ import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
 import { GetVendorMedicinesQueryDto } from './dto/get-vendor-medicine.dto';
 import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/dto/create-vendor-medicines.dto';
-import { ProcurementOrder } from 'src/procurement_order/entities/procurement-order.entity';
-import { GetVendorProcurementOrdersDto } from './dto/get-vendor-procurement-orders.dto';
-import { successResponse } from 'src/common/utils/response.util';
 
 const CONTRACT_YEAR_REGEX = /^\d{4}-\d{4}$/;
 
@@ -68,9 +65,6 @@ export class VendorService {
 
     @InjectRepository(Role)
     private readonly roleRepo: Repository<Role>,
-
-    @InjectRepository(ProcurementOrder)
-    private readonly procurementOrderRepo: Repository<ProcurementOrder>,
   ) {}
 
   async createVendor(dto: CreateVendorDto, documents: Express.Multer.File[]) {
@@ -680,50 +674,5 @@ export class VendorService {
       where: { userId: vendorId, contractYear },
     });
     return count > 0;
-  }
-
-  async getVendorProcurementOrders(
-    vendorUserId: number,
-    filters: GetVendorProcurementOrdersDto,
-  ) {
-    try {
-      const page = filters.page || 1;
-      const limit = filters.limit || 10;
-      const skip = (page - 1) * limit;
-
-      const qb = this.procurementOrderRepo
-        .createQueryBuilder('order')
-        .leftJoinAndSelect('order.details', 'details')
-        .leftJoinAndSelect('details.medicine', 'medicine')
-        .leftJoinAndSelect('details.variant', 'variant')
-        .where('order.userId = :vendorUserId', { vendorUserId })
-        .orderBy('order.createdAt', 'DESC');
-
-      if (filters.orderNumber) {
-        qb.andWhere('order.orderNumber ILIKE :orderNumber', {
-          orderNumber: `%${filters.orderNumber}%`,
-        });
-      }
-
-      if (filters.orderStatus) {
-        qb.andWhere('order.orderStatus = :orderStatus', {
-          orderStatus: filters.orderStatus,
-        });
-      }
-
-      qb.skip(skip).take(limit);
-
-      const [data, count] = await qb.getManyAndCount();
-
-      const message =
-        count === 0
-          ? 'No Data Found'
-          : 'Procurement orders fetched successfully';
-
-      return successResponse(data, message, 200, page, limit, count);
-    } catch (err) {
-      console.error('getVendorProcurementOrders failed:', err);
-      throw err;
-    }
   }
 }

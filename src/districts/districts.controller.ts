@@ -12,6 +12,7 @@ import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
 
 @ApiTags('Districts')
 @Controller('districts')
+@UseGuards(JwtOrAuthGuard)
 export class DistrictsController {
   constructor(private readonly districtsService: DistrictsService) {}
 

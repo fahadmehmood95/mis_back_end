@@ -1,5 +1,5 @@
 // vendor-medicine.controller.ts
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOkResponse,
@@ -13,9 +13,11 @@ import { MedicineVariantWithMedicineDto } from './dto/medicine-variant-response.
 import { VendorMedicineResponseDto } from './dto/vendor-medicine-response.dto';
 import { VendorsByMedicineVariantResponseDto } from './dto/get-vendor-medicine-variant-response.dto';
 import { GetVendorsByMedicineVariantQueryDto } from './dto/get-vendor-medicine-variant.dto';
+import { JwtAdminAuthGuard } from 'src/auth/jwt-admin-auth.guard';
 
 @ApiTags('Vendor Medicines')
 @ApiBearerAuth()
+@UseGuards(JwtAdminAuthGuard)
 @Controller('vendor-medicines')
 export class VendorMedicineController {
   constructor(private readonly vendorMedicineService: VendorMedicineService) {}

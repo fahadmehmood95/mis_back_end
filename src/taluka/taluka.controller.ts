@@ -1,29 +1,23 @@
 import {
   Controller,
   Get,
-  Post,
-  Body,
-  Patch,
   Param,
-  Delete,
-  UseGuards,
   ParseIntPipe,
+  UseGuards,
 } from '@nestjs/common';
 import { TalukaService } from './taluka.service';
-import { CreateTalukaDto } from './dto/create-taluka.dto';
-import { UpdateTalukaDto } from './dto/update-taluka.dto';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiBody,
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
 import { Taluka } from './entities/taluka.entity';
+import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
 
 @ApiTags('Taluka')
+@UseGuards(JwtOrAuthGuard)
 @ApiBearerAuth()
 @Controller('taluka')
 export class TalukaController {

@@ -13,16 +13,18 @@ import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { VendorService } from '../vendor/vendor.service';
 import { CreateVendorDto } from '../vendor/dto/create-vendor.dto';
 import { VendorDocInterceptor } from 'src/common/uploads/file-interceptors';
-import { JwtPmiAuthGuard } from 'src/auth/guards/jwt-pmi-auth.guard';
+import { PmiRoleGuard } from 'src/auth/guards/pmi-role.guard';
+import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
 
 @ApiTags('PMI')
 @ApiBearerAuth()
+@UseGuards(JwtOrAuthGuard)
 @Controller('pmi')
 export class PmiController {
   constructor(private readonly vendorService: VendorService) {}
 
   @Post('vendor')
-  @UseGuards(JwtPmiAuthGuard)
+  @UseGuards(PmiRoleGuard)
   @ApiBearerAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({

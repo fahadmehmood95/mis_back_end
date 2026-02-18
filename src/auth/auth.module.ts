@@ -13,8 +13,8 @@ import { JwtOrAuthGuard } from './jwt-or-auth.guard';
 import { Role } from 'src/roles/entities/role.entity';
 import { RoutesService } from 'src/routes/routes.service';
 import { SocketGateway } from 'src/socket/socket.gateway';
-import { JwtPmiOrAdminAuthGuard } from './guards/jwt-pmi-or-admin.guard';
-import { JwtPmiAuthGuard } from './guards/jwt-pmi-auth.guard';
+
+import { PmiRoleGuard } from './guards/pmi-role.guard';
 
 @Module({
   imports: [
@@ -33,8 +33,8 @@ import { JwtPmiAuthGuard } from './guards/jwt-pmi-auth.guard';
     JwtAdminAuthGuard,
     JwtUserAuthGuard,
     JwtOrAuthGuard,
-    JwtPmiOrAdminAuthGuard,
-    JwtPmiAuthGuard,
+
+    PmiRoleGuard,
     RoutesService,
     SocketGateway,
   ],
@@ -44,8 +44,8 @@ import { JwtPmiAuthGuard } from './guards/jwt-pmi-auth.guard';
     JwtAdminAuthGuard,
     JwtUserAuthGuard,
     JwtOrAuthGuard,
-    JwtPmiOrAdminAuthGuard,
-    JwtPmiAuthGuard,
+
+    PmiRoleGuard,
     RoutesService,
   ],
 })
