@@ -13,11 +13,13 @@ import { MedicineVariantWithMedicineDto } from './dto/medicine-variant-response.
 import { VendorMedicineResponseDto } from './dto/vendor-medicine-response.dto';
 import { VendorsByMedicineVariantResponseDto } from './dto/get-vendor-medicine-variant-response.dto';
 import { GetVendorsByMedicineVariantQueryDto } from './dto/get-vendor-medicine-variant.dto';
-import { JwtAdminAuthGuard } from 'src/auth/jwt-admin-auth.guard';
+import { JwtUserAuthGuard } from 'src/auth/jwt-user-auth.guard';
+import { DhoOrPmiRoleGuard } from 'src/auth/guards/dho-or-pmi-role.guard';
+import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
 
 @ApiTags('Vendor Medicines')
 @ApiBearerAuth()
-@UseGuards(JwtAdminAuthGuard)
+@UseGuards(JwtOrAuthGuard)
 @Controller('vendor-medicines')
 export class VendorMedicineController {
   constructor(private readonly vendorMedicineService: VendorMedicineService) {}
@@ -39,6 +41,7 @@ export class VendorMedicineController {
   }
 
   @Get('vendors')
+  @UseGuards(DhoOrPmiRoleGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary:
@@ -57,6 +60,7 @@ export class VendorMedicineController {
   }
 
   @Get()
+  @UseGuards(DhoOrPmiRoleGuard)
   @ApiOperation({
     summary:
       'Fetch vendor medicine rates with filters (vendorId=userId, medicineId, variantId, year)',
