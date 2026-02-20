@@ -30,6 +30,7 @@ import { GetProcurementOrdersFiltersDto } from './dto/get-procurement-orders-fil
 import { DHORoleGuard } from 'src/auth/guards/dho-role.guard';
 import { RoleName } from 'src/common/enums/enums';
 import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
+import { DhoOrStoreKeeperRoleGuard } from 'src/auth/guards/dho-or-store-keeper-role.guard';
 
 @ApiTags('Procurement Orders')
 @UseGuards(JwtOrAuthGuard)
@@ -61,7 +62,7 @@ export class ProcurementOrderController {
   }
 
   @Get()
-  @UseGuards(DHORoleGuard)
+  @UseGuards(DhoOrStoreKeeperRoleGuard)
   @ApiOperation({
     summary: 'Get all procurement orders',
     description:
