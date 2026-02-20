@@ -9,6 +9,7 @@ import {
   Request,
   Req,
   Patch,
+  BadRequestException,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { ApiTags, ApiOperation, ApiParam } from '@nestjs/swagger';
@@ -16,27 +17,12 @@ import { JwtAdminAuthGuard } from 'src/auth/jwt-admin-auth.guard';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateUserProfileDto } from './dto/types';
 import { JwtUserAuthGuard } from 'src/auth/jwt-user-auth.guard';
+import { RequestResetPasswordDto } from './dto/request-reset.dto';
 
 @ApiTags('Users')
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
-
-  @Put('reset-password/:id')
-  @UseGuards(JwtAdminAuthGuard)
-  @ApiOperation({
-    summary: 'Reset user password',
-    description: 'Allows the super admin to reset a user’s password by ID.',
-  })
-  @ApiParam({ name: 'id', type: Number })
-  @UsePipes(new ValidationPipe({ whitelist: true }))
-  reset_password(
-    @Request() req: any,
-    @Param('id') id: string,
-    @Body() body: ResetPasswordDto,
-  ): Promise<void> {
-    return this.usersService.resetPassword(req.user.sub, +id, body.password);
-  }
 
   @Patch('update-profile')
   @UseGuards(JwtUserAuthGuard)
@@ -50,5 +36,31 @@ export class UsersController {
     @Body() updateUserProfileDto: UpdateUserProfileDto,
   ): Promise<void> {
     return this.usersService.updateProfile(request, updateUserProfileDto);
+  }
+
+  @Patch(':userId/reset-password')
+  async requestReset(
+    @Param('userId') userId: string,
+    @Body() dto: RequestResetPasswordDto,
+  ) {
+    const id = Number(userId);
+    if (!Number.isFinite(id)) throw new BadRequestException('Invalid userId');
+
+    await this.usersService.requestPasswordReset(id, dto.email);
+
+    return { success: true };
+  }
+
+  @Patch(':userId/password')
+  async resetPassword(
+    @Param('userId') userId: string,
+    @Body() dto: ResetPasswordDto,
+  ) {
+    const id = Number(userId);
+    if (!Number.isFinite(id)) throw new BadRequestException('Invalid userId');
+
+    await this.usersService.resetPasswordWithToken(id, dto.token, dto.password);
+
+    return { success: true };
   }
 }
