@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { ACCESS_TOKEN } from 'src/common/app.constants';
+import { ACCESS_TOKEN, ADMIN_ACCESS_TOKEN } from 'src/common/app.constants';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -14,7 +14,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
         (req: Request & { cookies?: any }) => {
-          return req?.cookies?.[ACCESS_TOKEN];
+          return (
+            req?.cookies?.[ACCESS_TOKEN] ??
+            req?.cookies?.[ADMIN_ACCESS_TOKEN] ??
+            null
+          );
         },
       ]),
       ignoreExpiration: false,

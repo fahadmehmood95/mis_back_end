@@ -20,6 +20,7 @@ import {
   CreateProcurementOrdersDto,
 } from './dto/procurement-order-request.dto';
 import { OrderProcurementStatus } from 'src/common/app.constants';
+import { RoleName } from 'src/common/enums/enums';
 import { GetProcurementOrdersFiltersDto } from './dto/get-procurement-orders-filters.dto';
 import { GetVendorProcurementOrdersDto } from 'src/vendor/dto/get-vendor-procurement-orders.dto';
 import { successResponse } from 'src/common/utils/response.util';
@@ -95,7 +96,11 @@ export class ProcurementOrderService {
     }
   }
 
-  async findAll(filters: GetProcurementOrdersFiltersDto, createdById?: number) {
+  async findAll(
+    filters: GetProcurementOrdersFiltersDto,
+    role?: string,
+    districtId?: number | null,
+  ) {
     try {
       const page = filters.page || 1;
       const limit = filters.limit || 10;
@@ -105,8 +110,8 @@ export class ProcurementOrderService {
         .createQueryBuilder('order')
         .orderBy('order.createdAt', 'DESC');
 
-      if (createdById) {
-        qb.andWhere('order.createdById = :createdById', { createdById });
+      if (role !== RoleName.ADMIN && districtId) {
+        qb.andWhere('order.districtId = :districtId', { districtId });
       }
 
       if (filters.orderNumber) {

@@ -22,9 +22,7 @@ export class DHORoleGuard extends AuthGuard('jwt') implements CanActivate {
     if (!ok) return false;
 
     const req = context.switchToHttp().getRequest();
-    const user = req.user;
-
-    const role = user?.role ?? user?.role_name ?? user?.roleName;
+    const role = req.user?.role;
 
     if (role !== RoleName.DHO && role !== RoleName.ADMIN) {
       throw new ForbiddenException('DHO or Admin access only');

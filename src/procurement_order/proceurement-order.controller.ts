@@ -65,7 +65,7 @@ export class ProcurementOrderController {
   @ApiOperation({
     summary: 'Get all procurement orders',
     description:
-      'Returns paginated procurement orders. Admin sees all orders, DHO sees only their own orders.',
+      'Returns paginated procurement orders. Admin sees all orders. All other roles are filtered by their district.',
   })
   @ApiOkResponse({ description: 'Procurement orders fetched successfully' })
   async findAll(
@@ -74,8 +74,9 @@ export class ProcurementOrderController {
   ) {
     const user = (request as any).user;
     const role = user?.role;
-    const createdById = role === RoleName.ADMIN ? undefined : user?.userId;
-    return this.orderService.findAll(filters, createdById);
+    const districtId =
+      role === RoleName.ADMIN ? null : (user?.districtId ?? null);
+    return this.orderService.findAll(filters, role, districtId);
   }
 
   @Get(':id')
