@@ -20,6 +20,7 @@ import {
   CreateProcurementOrdersDto,
 } from './dto/procurement-order-request.dto';
 import { OrderProcurementStatus } from 'src/common/app.constants';
+import { RoleName } from 'src/common/enums/enums';
 import { GetProcurementOrdersFiltersDto } from './dto/get-procurement-orders-filters.dto';
 import { GetVendorProcurementOrdersDto } from 'src/vendor/dto/get-vendor-procurement-orders.dto';
 import { successResponse } from 'src/common/utils/response.util';
@@ -39,7 +40,11 @@ export class ProcurementOrderService {
     private readonly dataSource: DataSource,
   ) {}
 
-  async create(dto: CreateProcurementOrdersDto, createdById: number) {
+  async create(
+    dto: CreateProcurementOrdersDto,
+    createdById: number,
+    districtId?: number | null,
+  ) {
     const ordersByUser = new Map<number, ProcurementOrderRequestDto[]>();
 
     for (const item of dto.orders) {
@@ -60,6 +65,7 @@ export class ProcurementOrderService {
 
         const order = this.orderRepo.create({
           userId,
+          districtId: districtId ?? null,
           orderStatus: OrderProcurementStatus.SENT_TO_VENDOR,
           orderNumber: '',
           createdById,
@@ -90,45 +96,56 @@ export class ProcurementOrderService {
     }
   }
 
-  async findAll(filters: GetProcurementOrdersFiltersDto, createdById?: number) {
-    const page = filters.page || 1;
-    const limit = filters.limit || 10;
-    const skip = (page - 1) * limit;
+  async findAll(
+    filters: GetProcurementOrdersFiltersDto,
+    role?: string,
+    districtId?: number | null,
+  ) {
+    try {
+      const page = filters.page || 1;
+      const limit = filters.limit || 10;
+      const skip = (page - 1) * limit;
 
-    const qb = this.orderRepo
-      .createQueryBuilder('order')
-      .orderBy('order.createdAt', 'DESC');
+      const qb = this.orderRepo
+        .createQueryBuilder('order')
+        .orderBy('order.createdAt', 'DESC');
 
-    if (createdById) {
-      qb.andWhere('order.createdById = :createdById', { createdById });
+      if (role !== RoleName.ADMIN && districtId) {
+        qb.andWhere('order.districtId = :districtId', { districtId });
+      }
+
+      if (filters.orderNumber) {
+        qb.andWhere('order.orderNumber ILIKE :orderNumber', {
+          orderNumber: `%${filters.orderNumber}%`,
+        });
+      }
+
+      if (filters.orderStatus) {
+        qb.andWhere('order.orderStatus = :orderStatus', {
+          orderStatus: filters.orderStatus,
+        });
+      }
+
+      if (filters.userId) {
+        qb.andWhere('order.userId = :userId', {
+          userId: filters.userId,
+        });
+      }
+
+      qb.skip(skip).take(limit);
+
+      const [data, count] = await qb.getManyAndCount();
+
+      const message =
+        count === 0
+          ? 'No Data Found'
+          : 'Procurement orders fetched successfully';
+
+      return successResponse(data, message, 200, page, limit, count);
+    } catch (err) {
+      console.error('findAll failed:', err);
+      throw err;
     }
-
-    if (filters.orderNumber) {
-      qb.andWhere('order.orderNumber ILIKE :orderNumber', {
-        orderNumber: `%${filters.orderNumber}%`,
-      });
-    }
-
-    if (filters.orderStatus) {
-      qb.andWhere('order.orderStatus = :orderStatus', {
-        orderStatus: filters.orderStatus,
-      });
-    }
-
-    if (filters.userId) {
-      qb.andWhere('order.userId = :userId', {
-        userId: filters.userId,
-      });
-    }
-
-    qb.skip(skip).take(limit);
-
-    const [data, count] = await qb.getManyAndCount();
-
-    const message =
-      count === 0 ? 'No Data Found' : 'Procurement orders fetched successfully';
-
-    return successResponse(data, message, 200, page, limit, count);
   }
 
   async findById(id: number, createdById?: number): Promise<ProcurementOrder> {
@@ -302,6 +319,30 @@ export class ProcurementOrderService {
       return this.orderRepo.save(order);
     } catch (err) {
       console.error('advanceVendorOrderStatus failed:', err);
+      throw err;
+    }
+  }
+
+  async markAsReceivedByDho(orderId: number): Promise<ProcurementOrder> {
+    try {
+      const order = await this.orderRepo.findOne({ where: { id: orderId } });
+
+      if (!order) {
+        throw new NotFoundException(
+          `Procurement order with id ${orderId} not found`,
+        );
+      }
+
+      if (order.orderStatus !== OrderProcurementStatus.DISPATCHED_BY_VENDOR) {
+        throw new ConflictException(
+          `Order is currently "${order.orderStatus}". Only orders in "${OrderProcurementStatus.DISPATCHED_BY_VENDOR}" status can be moved to received.`,
+        );
+      }
+
+      order.orderStatus = OrderProcurementStatus.RECEIVED_BY_DHO;
+      return this.orderRepo.save(order);
+    } catch (err) {
+      console.error('markAsReceivedByDho failed:', err);
       throw err;
     }
   }

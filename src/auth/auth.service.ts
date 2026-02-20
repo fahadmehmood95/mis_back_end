@@ -65,7 +65,11 @@ export class AuthService {
       user.userPermissions.permission.payload = this.routesService.getRoutes();
     }
 
-    const payload = { sub: user.id, role: user.role.name };
+    const payload = {
+      sub: user.id,
+      role: user.role.name,
+      districtId: user.district_id ?? null,
+    };
 
     const token = await this.jwtService.signAsync(payload, {
       expiresIn: process.env.JWT_EXPIRES_IN as any,
