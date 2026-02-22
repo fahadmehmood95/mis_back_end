@@ -9,6 +9,7 @@ import { UserPermission } from '../user-permissions/entities/user-permission.ent
 import { Role } from 'src/roles/entities/role.entity';
 import { RolePermission } from 'src/role-permisssions/entities/role-permisssion.entity';
 import { SocketGateway } from 'src/socket/socket.gateway';
+import { MailModule } from 'src/common/mail/mail.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -19,6 +20,7 @@ import { SocketGateway } from 'src/socket/socket.gateway';
       RolePermission,
     ]),
     forwardRef(() => AuthModule),
+    MailModule,
   ],
   controllers: [UsersController],
   providers: [UsersService, SocketGateway],

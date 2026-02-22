@@ -199,6 +199,7 @@ export class UsersService {
       });
 
     const link = this.buildResetLink(resetToken);
+    console.log(link);
 
     await this.mailerService.sendPasswordResetEmail(userEmail, link);
   }
@@ -311,7 +312,7 @@ export class UsersService {
   }
 
   private buildResetLink(token: string): string {
-    const base = process.env.RESET_PASS_LINK;
+    const base = `${process.env.CORS_ORIGIN}${process.env.RESET_PASS_PATH}?token=${token}`;
     if (!base) throw new Error('RESET_PASS_LINK is not set');
     return base.endsWith('/') ? `${base}${token}` : `${base}/${token}`;
   }
