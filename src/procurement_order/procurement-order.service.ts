@@ -21,6 +21,7 @@ import {
 } from './dto/procurement-order-request.dto';
 import { OrderProcurementStatus } from 'src/common/app.constants';
 import { RoleName } from 'src/common/enums/enums';
+import { MedicineStore } from 'src/medicine-store/entities/medicine-store.entity';
 import { GetProcurementOrdersFiltersDto } from './dto/get-procurement-orders-filters.dto';
 import { GetVendorProcurementOrdersDto } from 'src/vendor/dto/get-vendor-procurement-orders.dto';
 import { successResponse } from 'src/common/utils/response.util';
@@ -37,13 +38,16 @@ export class ProcurementOrderService {
     @InjectRepository(VendorMedicine)
     private readonly vendorMedicineRepo: Repository<VendorMedicine>,
 
+    @InjectRepository(MedicineStore)
+    private readonly medicineStoreRepo: Repository<MedicineStore>,
+
     private readonly dataSource: DataSource,
   ) {}
 
   async create(
     dto: CreateProcurementOrdersDto,
     createdById: number,
-    districtId?: number | null,
+    districtId: number,
   ) {
     const ordersByUser = new Map<number, ProcurementOrderRequestDto[]>();
 
@@ -65,7 +69,7 @@ export class ProcurementOrderService {
 
         const order = this.orderRepo.create({
           userId,
-          districtId: districtId ?? null,
+          districtId,
           orderStatus: OrderProcurementStatus.SENT_TO_VENDOR,
           orderNumber: '',
           createdById,
@@ -272,6 +276,24 @@ export class ProcurementOrderService {
     }
   }
 
+  private static readonly DHO_STATUS_TRANSITION = new Map<
+    OrderProcurementStatus,
+    OrderProcurementStatus
+  >([
+    [
+      OrderProcurementStatus.DISPATCHED_BY_VENDOR,
+      OrderProcurementStatus.RECEIVED_BY_DHO,
+    ],
+    [
+      OrderProcurementStatus.RECEIVED_BY_DHO,
+      OrderProcurementStatus.GRN_GENERATED,
+    ],
+    [
+      OrderProcurementStatus.GRN_GENERATED,
+      OrderProcurementStatus.GRN_VERIFIED_APPROVED,
+    ],
+  ]);
+
   private static readonly VENDOR_STATUS_TRANSITION = new Map<
     OrderProcurementStatus,
     OrderProcurementStatus
@@ -323,9 +345,19 @@ export class ProcurementOrderService {
     }
   }
 
-  async markAsReceivedByDho(orderId: number): Promise<ProcurementOrder> {
+  async updateStatusViaDho(
+    orderId: number,
+    updatedById: number,
+  ): Promise<ProcurementOrder> {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
     try {
-      const order = await this.orderRepo.findOne({ where: { id: orderId } });
+      const order = await this.orderRepo.findOne({
+        where: { id: orderId },
+        relations: { details: true },
+      });
 
       if (!order) {
         throw new NotFoundException(
@@ -333,17 +365,71 @@ export class ProcurementOrderService {
         );
       }
 
-      if (order.orderStatus !== OrderProcurementStatus.DISPATCHED_BY_VENDOR) {
-        throw new ConflictException(
-          `Order is currently "${order.orderStatus}". Only orders in "${OrderProcurementStatus.DISPATCHED_BY_VENDOR}" status can be moved to received.`,
+      const nextStatus = ProcurementOrderService.DHO_STATUS_TRANSITION.get(
+        order.orderStatus as OrderProcurementStatus,
+      );
+
+      if (!nextStatus) {
+        throw new BadRequestException(
+          `Order is currently "${order.orderStatus}". This status cannot be advanced via DHO.`,
         );
       }
 
-      order.orderStatus = OrderProcurementStatus.RECEIVED_BY_DHO;
-      return this.orderRepo.save(order);
+      order.orderStatus = nextStatus;
+      order.updatedBy = { id: updatedById } as any;
+      const savedOrder = await queryRunner.manager.save(
+        this.orderRepo.target,
+        order,
+      );
+
+      if (nextStatus === OrderProcurementStatus.GRN_VERIFIED_APPROVED) {
+        await this.upsertMedicineStore(order, queryRunner);
+      }
+
+      await queryRunner.commitTransaction();
+      return savedOrder;
     } catch (err) {
-      console.error('markAsReceivedByDho failed:', err);
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
+      console.error('updateStatusViaDho failed:', err);
       throw err;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  private async upsertMedicineStore(
+    order: ProcurementOrder,
+    queryRunner: QueryRunner,
+  ): Promise<void> {
+    for (const detail of order.details) {
+      const existing = await queryRunner.manager.findOne(
+        this.medicineStoreRepo.target,
+        {
+          where: {
+            medicineId: detail.medicineId,
+            variantId: detail.medicineVariantId,
+            districtId: order.districtId,
+          },
+        },
+      );
+
+      if (existing) {
+        existing.medicineCount += detail.quantity;
+        await queryRunner.manager.save(this.medicineStoreRepo.target, existing);
+      } else {
+        const newRecord = this.medicineStoreRepo.create({
+          medicineId: detail.medicineId,
+          variantId: detail.medicineVariantId,
+          districtId: order.districtId,
+          medicineCount: detail.quantity,
+        });
+        await queryRunner.manager.save(
+          this.medicineStoreRepo.target,
+          newRecord,
+        );
+      }
     }
   }
 

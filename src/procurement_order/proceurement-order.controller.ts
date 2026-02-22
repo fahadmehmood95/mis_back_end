@@ -14,7 +14,6 @@ import {
 import {
   ApiBearerAuth,
   ApiBody,
-  ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -57,7 +56,7 @@ export class ProcurementOrderController {
   ) {
     const user = (request as any).user;
     const userId = user?.userId;
-    const districtId = user?.districtId ?? null;
+    const districtId = user?.districtId;
     return this.orderService.create(dto, userId, districtId);
   }
 
@@ -101,12 +100,12 @@ export class ProcurementOrderController {
   }
 
   @Patch(':id/dho/next-status')
-  @UseGuards(DHORoleGuard)
+  @UseGuards(DhoOrStoreKeeperRoleGuard)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Mark procurement order as received by DHO',
+    summary: 'Advance DHO procurement order status',
     description:
-      'Advances the order status to "Received by DHO". The order must currently be in "Dispatched by Vendor" status, otherwise a conflict error is returned showing the current status.',
+      'Advances the order through the DHO status chain: "Dispatched by Vendor" → "Received by DHO" → "GRN Generated" → "GRN Verified and Approved". Returns 400 if the current status is not part of this chain.',
   })
   @ApiParam({
     name: 'id',
@@ -116,7 +115,7 @@ export class ProcurementOrderController {
     description: 'Procurement order ID',
   })
   @ApiOkResponse({
-    description: 'Order status successfully updated to "Received by DHO"',
+    description: 'Order status successfully advanced',
     schema: {
       type: 'object',
       properties: {
@@ -129,15 +128,15 @@ export class ProcurementOrderController {
     },
   })
   @ApiNotFoundResponse({ description: 'Procurement order not found' })
-  @ApiConflictResponse({
-    description:
-      'Order is not in "Dispatched by Vendor" status. Current status is shown in the error message.',
-  })
   @ApiUnauthorizedResponse({
     description: 'Unauthorized - token missing or invalid',
   })
   @ApiForbiddenResponse({ description: 'DHO or Admin access only' })
-  async markAsReceivedByDho(@Param('id', ParseIntPipe) id: number) {
-    return this.orderService.markAsReceivedByDho(id);
+  async markAsReceivedByDho(
+    @Param('id', ParseIntPipe) id: number,
+    @Request() request: Request,
+  ) {
+    const userId = (request as any).user?.userId;
+    return this.orderService.updateStatusViaDho(id, userId);
   }
 }

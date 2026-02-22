@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ProcurementOrder } from './entities/procurement-order.entity';
 import { ProcurementOrderDetails } from './entities/procurement-order-details.entity';
 import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
+import { MedicineStore } from 'src/medicine-store/entities/medicine-store.entity';
 import { ProcurementOrderService } from './procurement-order.service';
 import { ProcurementOrderController } from './proceurement-order.controller';
 import { AuthModule } from 'src/auth/auth.module';
@@ -13,6 +14,7 @@ import { AuthModule } from 'src/auth/auth.module';
       ProcurementOrder,
       ProcurementOrderDetails,
       VendorMedicine,
+      MedicineStore,
     ]),
     AuthModule,
   ],
