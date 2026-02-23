@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Query,
   Req,
@@ -14,6 +15,7 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -27,6 +29,7 @@ import { GetProcurementOrdersFiltersDto } from './dto/get-procurement-orders-fil
 import { DHORoleGuard } from 'src/auth/guards/dho-role.guard';
 import { RoleName } from 'src/common/enums/enums';
 import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
+import { DhoOrStoreKeeperRoleGuard } from 'src/auth/guards/dho-or-store-keeper-role.guard';
 
 @ApiTags('Procurement Orders')
 @UseGuards(JwtOrAuthGuard)
@@ -51,16 +54,18 @@ export class ProcurementOrderController {
     @Body() dto: CreateProcurementOrdersDto,
     @Request() request: Request,
   ) {
-    const userId = ((request as any).user as any)?.userId;
-    return this.orderService.create(dto, userId);
+    const user = (request as any).user;
+    const userId = user?.userId;
+    const districtId = user?.districtId;
+    return this.orderService.create(dto, userId, districtId);
   }
 
   @Get()
-  @UseGuards(DHORoleGuard)
+  @UseGuards(DhoOrStoreKeeperRoleGuard)
   @ApiOperation({
     summary: 'Get all procurement orders',
     description:
-      'Returns paginated procurement orders. Admin sees all orders, DHO sees only their own orders.',
+      'Returns paginated procurement orders. Admin sees all orders. All other roles are filtered by their district.',
   })
   @ApiOkResponse({ description: 'Procurement orders fetched successfully' })
   async findAll(
@@ -69,8 +74,9 @@ export class ProcurementOrderController {
   ) {
     const user = (request as any).user;
     const role = user?.role;
-    const createdById = role === RoleName.ADMIN ? undefined : user?.userId;
-    return this.orderService.findAll(filters, createdById);
+    const districtId =
+      role === RoleName.ADMIN ? null : (user?.districtId ?? null);
+    return this.orderService.findAll(filters, role, districtId);
   }
 
   @Get(':id')
@@ -91,5 +97,46 @@ export class ProcurementOrderController {
     const role = user?.role;
     const createdById = role === RoleName.ADMIN ? undefined : user?.userId;
     return this.orderService.findById(id, createdById);
+  }
+
+  @Patch(':id/dho/next-status')
+  @UseGuards(DhoOrStoreKeeperRoleGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Advance DHO procurement order status',
+    description:
+      'Advances the order through the DHO status chain: "Dispatched by Vendor" → "Received by DHO" → "GRN Generated" → "GRN Verified and Approved". Returns 400 if the current status is not part of this chain.',
+  })
+  @ApiParam({
+    name: 'id',
+    type: Number,
+    required: true,
+    example: 1,
+    description: 'Procurement order ID',
+  })
+  @ApiOkResponse({
+    description: 'Order status successfully advanced',
+    schema: {
+      type: 'object',
+      properties: {
+        id: { type: 'number', example: 1 },
+        orderNumber: { type: 'string', example: 'PO-20260219-1' },
+        orderStatus: { type: 'string', example: 'Received by DHO' },
+        userId: { type: 'number', example: 5 },
+        districtId: { type: 'number', example: 2 },
+      },
+    },
+  })
+  @ApiNotFoundResponse({ description: 'Procurement order not found' })
+  @ApiUnauthorizedResponse({
+    description: 'Unauthorized - token missing or invalid',
+  })
+  @ApiForbiddenResponse({ description: 'DHO or Admin access only' })
+  async markAsReceivedByDho(
+    @Param('id', ParseIntPipe) id: number,
+    @Request() request: Request,
+  ) {
+    const userId = (request as any).user?.userId;
+    return this.orderService.updateStatusViaDho(id, userId);
   }
 }

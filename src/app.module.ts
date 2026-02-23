@@ -27,6 +27,7 @@ import { PmiModule } from './pmi/pmi.module';
 import { MedicineModule } from './medicine/medicine.module';
 import { ProcurementOrderModule } from './procurement_order/procurement-order.module';
 import { VendorMedicineModule } from './vendor-medicines/vendor-medicine.module';
+import { MedicineStoreModule } from './medicine-store/medicine-store.module';
 
 dotenv.config();
 const dataSource = createDataSource();
@@ -75,6 +76,7 @@ const dataSource = createDataSource();
     MedicineModule,
     ProcurementOrderModule,
     VendorMedicineModule,
+    MedicineStoreModule,
   ],
   controllers: [],
   providers: [AppService],
