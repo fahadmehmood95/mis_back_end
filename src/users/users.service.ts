@@ -215,27 +215,12 @@ export class UsersService {
         select: ['id', 'password', 'resetPasswordToken', 'resetTokenExpiry'],
       });
 
-      if (!user) throw new NotFoundException('User not found');
-
-      const savedToken = user.resetPasswordToken;
-      const expiry = user.resetTokenExpiry;
-
-      if (!savedToken || !expiry) {
-        throw new BadRequestException('Invalid reset password token');
-      }
-
-      if (!this.safeTokenEquals(savedToken, token)) {
-        throw new BadRequestException('Invalid reset password token');
-      }
-
-      if (new Date() > expiry) {
-        throw new BadRequestException('Invalid reset password token');
-      }
+      const validatedUser = this.validateResetPayload(user, token);
 
       const hashed = await this.hashPassword(newPassword);
 
       await repo.update(
-        { id: user.id },
+        { id: validatedUser.id },
         {
           password: hashed,
           resetPasswordToken: null,
@@ -329,5 +314,28 @@ export class UsersService {
     const bBuf = Buffer.from(b);
     if (aBuf.length !== bBuf.length) return false;
     return crypto.timingSafeEqual(aBuf, bBuf);
+  }
+
+  private validateResetPayload(user: User | null, token: string): User {
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const savedToken = user.resetPasswordToken;
+    const expiry = user.resetTokenExpiry;
+
+    if (!savedToken || !expiry) {
+      throw new BadRequestException('Invalid reset password token');
+    }
+
+    if (!this.safeTokenEquals(savedToken, token)) {
+      throw new BadRequestException('Invalid reset password token');
+    }
+
+    if (new Date() > expiry) {
+      throw new BadRequestException('Invalid reset password token');
+    }
+
+    return user;
   }
 }

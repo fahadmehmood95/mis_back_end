@@ -47,19 +47,15 @@ export class UsersController {
   async requestReset(
     @Param('userId') userId: string,
     @Body() dto: RequestResetPasswordDto,
-  ) {
+  ): Promise<void> {
     const id = Number(userId);
     if (!Number.isFinite(id)) throw new BadRequestException('Invalid userId');
 
     await this.usersService.requestPasswordReset(id, dto.email);
-
-    return { success: true };
   }
 
   @Patch('new/password')
-  async resetPassword(@Body() dto: ResetPasswordDto) {
+  async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
     await this.usersService.resetPasswordWithToken(dto.token, dto.password);
-
-    return { success: true };
   }
 }
