@@ -20,6 +20,8 @@ import {
   CreateProcurementOrdersDto,
 } from './dto/procurement-order-request.dto';
 import { OrderProcurementStatus } from 'src/common/app.constants';
+import { RoleName } from 'src/common/enums/enums';
+import { MedicineStore } from 'src/medicine-store/entities/medicine-store.entity';
 import { GetProcurementOrdersFiltersDto } from './dto/get-procurement-orders-filters.dto';
 import { GetVendorProcurementOrdersDto } from 'src/vendor/dto/get-vendor-procurement-orders.dto';
 import { successResponse } from 'src/common/utils/response.util';
@@ -36,10 +38,17 @@ export class ProcurementOrderService {
     @InjectRepository(VendorMedicine)
     private readonly vendorMedicineRepo: Repository<VendorMedicine>,
 
+    @InjectRepository(MedicineStore)
+    private readonly medicineStoreRepo: Repository<MedicineStore>,
+
     private readonly dataSource: DataSource,
   ) {}
 
-  async create(dto: CreateProcurementOrdersDto, createdById: number) {
+  async create(
+    dto: CreateProcurementOrdersDto,
+    createdById: number,
+    districtId: number,
+  ) {
     const ordersByUser = new Map<number, ProcurementOrderRequestDto[]>();
 
     for (const item of dto.orders) {
@@ -60,6 +69,7 @@ export class ProcurementOrderService {
 
         const order = this.orderRepo.create({
           userId,
+          districtId,
           orderStatus: OrderProcurementStatus.SENT_TO_VENDOR,
           orderNumber: '',
           createdById,
@@ -90,45 +100,56 @@ export class ProcurementOrderService {
     }
   }
 
-  async findAll(filters: GetProcurementOrdersFiltersDto, createdById?: number) {
-    const page = filters.page || 1;
-    const limit = filters.limit || 10;
-    const skip = (page - 1) * limit;
+  async findAll(
+    filters: GetProcurementOrdersFiltersDto,
+    role?: string,
+    districtId?: number | null,
+  ) {
+    try {
+      const page = filters.page || 1;
+      const limit = filters.limit || 10;
+      const skip = (page - 1) * limit;
 
-    const qb = this.orderRepo
-      .createQueryBuilder('order')
-      .orderBy('order.createdAt', 'DESC');
+      const qb = this.orderRepo
+        .createQueryBuilder('order')
+        .orderBy('order.createdAt', 'DESC');
 
-    if (createdById) {
-      qb.andWhere('order.createdById = :createdById', { createdById });
+      if (role !== RoleName.ADMIN && districtId) {
+        qb.andWhere('order.districtId = :districtId', { districtId });
+      }
+
+      if (filters.orderNumber) {
+        qb.andWhere('order.orderNumber ILIKE :orderNumber', {
+          orderNumber: `%${filters.orderNumber}%`,
+        });
+      }
+
+      if (filters.orderStatus) {
+        qb.andWhere('order.orderStatus = :orderStatus', {
+          orderStatus: filters.orderStatus,
+        });
+      }
+
+      if (filters.userId) {
+        qb.andWhere('order.userId = :userId', {
+          userId: filters.userId,
+        });
+      }
+
+      qb.skip(skip).take(limit);
+
+      const [data, count] = await qb.getManyAndCount();
+
+      const message =
+        count === 0
+          ? 'No Data Found'
+          : 'Procurement orders fetched successfully';
+
+      return successResponse(data, message, 200, page, limit, count);
+    } catch (err) {
+      console.error('findAll failed:', err);
+      throw err;
     }
-
-    if (filters.orderNumber) {
-      qb.andWhere('order.orderNumber ILIKE :orderNumber', {
-        orderNumber: `%${filters.orderNumber}%`,
-      });
-    }
-
-    if (filters.orderStatus) {
-      qb.andWhere('order.orderStatus = :orderStatus', {
-        orderStatus: filters.orderStatus,
-      });
-    }
-
-    if (filters.userId) {
-      qb.andWhere('order.userId = :userId', {
-        userId: filters.userId,
-      });
-    }
-
-    qb.skip(skip).take(limit);
-
-    const [data, count] = await qb.getManyAndCount();
-
-    const message =
-      count === 0 ? 'No Data Found' : 'Procurement orders fetched successfully';
-
-    return successResponse(data, message, 200, page, limit, count);
   }
 
   async findById(id: number, createdById?: number): Promise<ProcurementOrder> {
@@ -255,6 +276,24 @@ export class ProcurementOrderService {
     }
   }
 
+  private static readonly DHO_STATUS_TRANSITION = new Map<
+    OrderProcurementStatus,
+    OrderProcurementStatus
+  >([
+    [
+      OrderProcurementStatus.DISPATCHED_BY_VENDOR,
+      OrderProcurementStatus.RECEIVED_BY_DHO,
+    ],
+    [
+      OrderProcurementStatus.RECEIVED_BY_DHO,
+      OrderProcurementStatus.GRN_GENERATED,
+    ],
+    [
+      OrderProcurementStatus.GRN_GENERATED,
+      OrderProcurementStatus.GRN_VERIFIED_APPROVED,
+    ],
+  ]);
+
   private static readonly VENDOR_STATUS_TRANSITION = new Map<
     OrderProcurementStatus,
     OrderProcurementStatus
@@ -303,6 +342,94 @@ export class ProcurementOrderService {
     } catch (err) {
       console.error('advanceVendorOrderStatus failed:', err);
       throw err;
+    }
+  }
+
+  async updateStatusViaDho(
+    orderId: number,
+    updatedById: number,
+  ): Promise<ProcurementOrder> {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const order = await this.orderRepo.findOne({
+        where: { id: orderId },
+        relations: { details: true },
+      });
+
+      if (!order) {
+        throw new NotFoundException(
+          `Procurement order with id ${orderId} not found`,
+        );
+      }
+
+      const nextStatus = ProcurementOrderService.DHO_STATUS_TRANSITION.get(
+        order.orderStatus as OrderProcurementStatus,
+      );
+
+      if (!nextStatus) {
+        throw new BadRequestException(
+          `Order is currently "${order.orderStatus}". This status cannot be advanced via DHO.`,
+        );
+      }
+
+      order.orderStatus = nextStatus;
+      order.updatedBy = { id: updatedById } as any;
+      const savedOrder = await queryRunner.manager.save(
+        this.orderRepo.target,
+        order,
+      );
+
+      if (nextStatus === OrderProcurementStatus.GRN_VERIFIED_APPROVED) {
+        await this.upsertMedicineStore(order, queryRunner);
+      }
+
+      await queryRunner.commitTransaction();
+      return savedOrder;
+    } catch (err) {
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
+      console.error('updateStatusViaDho failed:', err);
+      throw err;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  private async upsertMedicineStore(
+    order: ProcurementOrder,
+    queryRunner: QueryRunner,
+  ): Promise<void> {
+    for (const detail of order.details) {
+      const existing = await queryRunner.manager.findOne(
+        this.medicineStoreRepo.target,
+        {
+          where: {
+            medicineId: detail.medicineId,
+            variantId: detail.medicineVariantId,
+            districtId: order.districtId,
+          },
+        },
+      );
+
+      if (existing) {
+        existing.medicineCount += detail.quantity;
+        await queryRunner.manager.save(this.medicineStoreRepo.target, existing);
+      } else {
+        const newRecord = this.medicineStoreRepo.create({
+          medicineId: detail.medicineId,
+          variantId: detail.medicineVariantId,
+          districtId: order.districtId,
+          medicineCount: detail.quantity,
+        });
+        await queryRunner.manager.save(
+          this.medicineStoreRepo.target,
+          newRecord,
+        );
+      }
     }
   }
 

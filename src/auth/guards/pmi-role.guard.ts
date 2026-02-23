@@ -25,12 +25,10 @@ export class PmiRoleGuard extends AuthGuard('jwt') implements CanActivate {
     if (!ok) return false;
 
     const req = context.switchToHttp().getRequest();
-    const user = req.user;
+    const role = req.user?.role;
 
-    const role = user?.role ?? user?.role_name ?? user?.roleName;
-
-    if (role !== RoleName.PMI) {
-      throw new ForbiddenException('PMI access only');
+    if (role !== RoleName.PMI && role !== RoleName.ADMIN) {
+      throw new ForbiddenException('PM&I or Admin access only');
     }
 
     return true;

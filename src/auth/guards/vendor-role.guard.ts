@@ -22,9 +22,7 @@ export class VendorRoleGuard extends AuthGuard('jwt') implements CanActivate {
     if (!ok) return false;
 
     const req = context.switchToHttp().getRequest();
-    const user = req.user;
-
-    const role = user?.role ?? user?.role_name ?? user?.roleName;
+    const role = req.user?.role;
 
     if (role !== RoleName.VENDOR && role !== RoleName.ADMIN) {
       throw new ForbiddenException('Vendor or Admin access only');

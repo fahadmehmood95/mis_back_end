@@ -12,6 +12,9 @@ export class ProcurementOrder extends BaseEntityInfo {
   @Column({ name: 'mis_user_id', type: 'int' })
   userId: number;
 
+  @Column({ name: 'district_id', type: 'int' })
+  districtId: number;
+
   @Column({ name: 'order_status', type: 'enum', enum: OrderProcurementStatus })
   orderStatus: OrderProcurementStatus;
 
