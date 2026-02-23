@@ -47,9 +47,12 @@ import { VendorListResponseDto } from './dto/vendor.responses.dto';
 import { UpdateVendorResponseDto } from './dto/update-vendor-response.dto';
 import { GetVendorByIdResponseDto } from './dto/get-vendor-by-id-response.dto';
 import { GetVendorMedicinesQueryDto } from './dto/get-vendor-medicine.dto';
+import { VendorMedicinePaginatedResponseDto } from './dto/paginated-response.dto';
 import { GetVendorProcurementOrdersDto } from './dto/get-vendor-procurement-orders.dto';
 import { ProcurementOrderService } from 'src/procurement_order/procurement-order.service';
 import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
+import { PmiOrVendorRoleGuard } from 'src/auth/guards/pmi-or-vendor-role.guard';
+import { RoleName } from 'src/common/enums/enums';
 
 @ApiTags('Vendor')
 @UseGuards(JwtOrAuthGuard)
@@ -239,9 +242,26 @@ export class VendorController {
   }
 
   @Get('/vendor-medicine')
-  @UseGuards(PmiRoleGuard)
+  @UseGuards(PmiOrVendorRoleGuard)
   @ApiBearerAuth()
-  async getVendorMedicines(@Query() query: GetVendorMedicinesQueryDto) {
+  @ApiOperation({
+    summary: 'Get vendor medicines',
+    description:
+      'Returns paginated vendor medicine contracts. Optionally filter by vendorId.',
+  })
+  @ApiOkResponse({ type: VendorMedicinePaginatedResponseDto })
+  @ApiUnauthorizedResponse({
+    description: 'Unauthorized - token missing or invalid',
+  })
+  @ApiForbiddenResponse({ description: 'PMI or Admin access only' })
+  async getVendorMedicines(
+    @Query() query: GetVendorMedicinesQueryDto,
+    @Req() request: Request,
+  ) {
+    const user = (request as any).user;
+    if (user?.role === RoleName.VENDOR) {
+      query.vendorId = user.userId;
+    }
     return this.vendorService.getVendorMedicines(query);
   }
 

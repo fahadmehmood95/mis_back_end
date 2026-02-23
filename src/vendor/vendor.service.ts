@@ -636,14 +636,14 @@ export class VendorService {
   }
 
   async getVendorMedicines(query: GetVendorMedicinesQueryDto) {
-    const { vendorId, page = 1, limit = 10 } = query;
+    const { vendorId, contractYear, page = 1, limit = 10 } = query;
 
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(VendorMedicine);
 
-      const where: FindOptionsWhere<VendorMedicine> | undefined = vendorId
-        ? { userId: vendorId }
-        : undefined;
+      const where: FindOptionsWhere<VendorMedicine> = {};
+      if (vendorId) where.userId = vendorId;
+      if (contractYear) where.contractYear = contractYear;
 
       const [data, total] = await repo.findAndCount({
         where,

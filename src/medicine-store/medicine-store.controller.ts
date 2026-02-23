@@ -10,6 +10,7 @@ import { MedicineStoreService } from './medicine-store.service';
 import { GetMedicineStoreFiltersDto } from './dto/get-medicine-store-filters.dto';
 import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
 import { RoleName } from 'src/common/enums/enums';
+import { DhoOrStoreKeeperRoleGuard } from 'src/auth/guards/dho-or-store-keeper-role.guard';
 
 @ApiTags('Medicine Store')
 @UseGuards(JwtOrAuthGuard)
@@ -22,6 +23,7 @@ export class MedicineStoreController {
   constructor(private readonly medicineStoreService: MedicineStoreService) {}
 
   @Get()
+  @UseGuards(DhoOrStoreKeeperRoleGuard)
   @ApiOperation({
     summary: 'Get all medicine store records',
     description:
