@@ -16,6 +16,7 @@ import {
   ApiResponse,
   ApiParam,
   ApiBody,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { JwtAdminAuthGuard } from 'src/auth/jwt-admin-auth.guard';
 import { UserSearchDto } from 'src/users/dto/search-user.dto';
@@ -35,6 +36,7 @@ export class AdminController {
 
   @Post('/users')
   @UseGuards(JwtAdminAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({
     summary: 'Create a new user (Admin)',
     description:

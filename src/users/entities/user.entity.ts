@@ -7,6 +7,7 @@ import {
   OneToOne,
   OneToMany,
   DeleteDateColumn,
+  Index,
 } from 'typeorm';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from '../../roles/entities/role.entity';
@@ -91,6 +92,18 @@ export class User {
   })
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   created_at: Date;
+
+  @Column({
+    name: 'reset_password_token',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+  })
+  @Index()
+  resetPasswordToken: string | null;
+
+  @Column({ name: 'reset_token_expiry', type: 'timestamptz', nullable: true })
+  resetTokenExpiry: Date | null;
 
   @ApiProperty({
     example: '2024-01-01T00:00:00Z',

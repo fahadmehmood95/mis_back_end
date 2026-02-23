@@ -75,4 +75,52 @@ export class MailService {
       throw new InternalServerErrorException('Failed to send vendor email');
     }
   }
+
+  async sendPasswordResetEmail(to: string, link: string) {
+    try {
+      const from = process.env.SMTP_FROM ?? 'no-reply@example.com';
+
+      await this.transporter.sendMail({
+        from,
+        to,
+        subject: 'Password Reset Email',
+        text: `Hi,
+
+          We received a request to reset your password.
+
+          Click the link below to reset your password:
+          ${link}
+
+          This link will expire in 5 minutes.
+
+          If you did not request this, please ignore this email.
+
+          Thanks`,
+        html: `
+        <p>Hi,</p>
+        <p>We received a request to reset your password.</p>
+        <p>
+          Click the link below to reset your password:
+        </p>
+        <p>
+          <a href="${link}" target="_blank">
+            Reset Password
+          </a>
+        </p>
+        <p>This link will expire in <b>5 minutes</b>.</p>
+        <p>If you did not request this, please ignore this email.</p>
+        <p>Thanks</p>
+      `,
+      });
+    } catch (err: any) {
+      this.logger.error(
+        `Failed to send password reset email to ${to}: ${err?.message ?? err}`,
+        err?.stack,
+      );
+
+      throw new InternalServerErrorException(
+        'Failed to send password reset email',
+      );
+    }
+  }
 }
