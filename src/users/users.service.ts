@@ -211,7 +211,7 @@ export class UsersService {
     await this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(User);
       const user = await repo.findOne({
-        where: { email: 'pmi@mis.com' },
+        where: { resetPasswordToken: token },
         select: ['id', 'password', 'resetPasswordToken', 'resetTokenExpiry'],
       });
 
