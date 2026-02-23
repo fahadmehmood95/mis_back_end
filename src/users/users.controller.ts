@@ -56,15 +56,9 @@ export class UsersController {
     return { success: true };
   }
 
-  @Patch(':userId/password')
-  async resetPassword(
-    @Param('userId') userId: string,
-    @Body() dto: ResetPasswordDto,
-  ) {
-    const id = Number(userId);
-    if (!Number.isFinite(id)) throw new BadRequestException('Invalid userId');
-
-    await this.usersService.resetPasswordWithToken(id, dto.token, dto.password);
+  @Patch('new/password')
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    await this.usersService.resetPasswordWithToken(dto.token, dto.password);
 
     return { success: true };
   }

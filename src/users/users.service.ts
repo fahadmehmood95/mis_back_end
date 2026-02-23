@@ -205,15 +205,13 @@ export class UsersService {
   }
 
   async resetPasswordWithToken(
-    userId: number,
     token: string,
     newPassword: string,
   ): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(User);
-
       const user = await repo.findOne({
-        where: { id: userId },
+        where: { email: 'pmi@mis.com' },
         select: ['id', 'password', 'resetPasswordToken', 'resetTokenExpiry'],
       });
 
@@ -312,9 +310,13 @@ export class UsersService {
   }
 
   private buildResetLink(token: string): string {
-    const base = `${process.env.CORS_ORIGIN}${process.env.RESET_PASS_PATH}?token=${token}`;
-    if (!base) throw new Error('RESET_PASS_LINK is not set');
-    return base.endsWith('/') ? `${base}${token}` : `${base}/${token}`;
+    const origin = process.env.CORS_ORIGIN;
+    const path = process.env.RESET_PASS_PATH;
+
+    if (!origin || !path) {
+      throw new Error('CORS_ORIGIN or RESET_PASS_PATH is not set');
+    }
+    return `${origin}${path}?token=${encodeURIComponent(token)}`;
   }
 
   private async hashPassword(password: string): Promise<string> {
