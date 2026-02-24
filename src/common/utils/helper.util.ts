@@ -6,7 +6,7 @@ import {
 import { TIME_DIFF_IN_HOURS } from '../app.constants';
 
 @Injectable()
-export class ExceptionUtility {
+export class HelperUtility {
   /**
    *
    * @param err
@@ -38,5 +38,16 @@ export class ExceptionUtility {
     const now = new Date();
     const timeDifferenceInMs = now.getTime() - createdAt.getTime();
     return timeDifferenceInMs / TIME_DIFF_IN_HOURS;
+  }
+
+  public static computeUrgency(completionDate: Date): string {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const end = new Date(completionDate);
+    end.setHours(0, 0, 0, 0);
+    const days = Math.floor(
+      (end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+    );
+    return days < 0 ? 'Overdue' : `${days} days left.`;
   }
 }

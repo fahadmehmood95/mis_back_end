@@ -1,5 +1,6 @@
 import {
   Controller,
+  Logger,
   Post,
   Body,
   ValidationPipe,
@@ -27,6 +28,8 @@ dotenv.config();
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
@@ -45,22 +48,27 @@ export class AuthController {
     @Body(new ValidationPipe()) loginDto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<LoginResponseDto> {
-    const { access_token, user } = await this.authService.login(loginDto);
+    try {
+      const { access_token, user } = await this.authService.login(loginDto);
 
-    res.cookie(ACCESS_TOKEN, access_token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: false,
-      maxAge: ACCESS_TOKEN_COOKIE_MAX_AGE,
-      path: '/',
-    });
-    res.clearCookie(ADMIN_ACCESS_TOKEN, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: false,
-      path: '/',
-    });
-    return { user };
+      res.cookie(ACCESS_TOKEN, access_token, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: false,
+        maxAge: ACCESS_TOKEN_COOKIE_MAX_AGE,
+        path: '/',
+      });
+      res.clearCookie(ADMIN_ACCESS_TOKEN, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: false,
+        path: '/',
+      });
+      return { user };
+    } catch (err) {
+      this.logger.error(`Login error: ${err.message}`, err.stack);
+      throw err;
+    }
   }
 
   @Post('admin/login')

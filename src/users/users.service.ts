@@ -20,7 +20,7 @@ import { RoleName } from 'src/common/enums/enums';
 import { UpdateUserProfileDto } from './dto/types';
 import { UserListResponseDto } from './dto/user-response.dto';
 import { ApiResponseMessages } from 'src/common/api-messages.constants';
-import { ExceptionUtility } from 'src/common/utils/helper.util';
+import { HelperUtility } from 'src/common/utils/helper.util';
 import * as crypto from 'crypto';
 import { MailService } from 'src/common/mail/mail.service';
 
@@ -279,7 +279,7 @@ export class UsersService {
         ApiResponseMessages.USER_PROFILE_UPDATE_FAILED,
         error.stack,
       );
-      throw ExceptionUtility.generateException(
+      throw HelperUtility.generateException(
         error,
         ApiResponseMessages.USER_PROFILE_UPDATE_FAILED,
       );

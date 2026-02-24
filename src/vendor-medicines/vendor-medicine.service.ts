@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, ILike, In, Repository } from 'typeorm';
+import { ILike, In, Repository } from 'typeorm';
 import { GetVendorMedicineQueryDto } from './dto/get-vendor-medicine-query.dto';
 import { CONTRACT_YEAR_REGEX } from './dto/update-vendor-medicines.dto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -15,7 +15,6 @@ import { VendorDetails } from 'src/vendor/entities/vendor-details.entity';
 @Injectable()
 export class VendorMedicineService {
   constructor(
-    private readonly dataSource: DataSource,
     @InjectRepository(VendorMedicine)
     private readonly vendorMedicineRepo: Repository<VendorMedicine>,
 
@@ -72,7 +71,20 @@ export class VendorMedicineService {
       );
     }
 
-    const qb = this.vendorMedicineRepo.createQueryBuilder('vm');
+    const qb = this.vendorMedicineRepo
+      .createQueryBuilder('vm')
+      .leftJoinAndMapOne(
+        'vm.medicine',
+        Medicine,
+        'med',
+        'med.id = vm.medicineId',
+      )
+      .leftJoinAndMapOne(
+        'vm.variant',
+        MedicineVariant,
+        'var',
+        'var.id = vm.variantId',
+      );
 
     if (vendorId) qb.andWhere('vm.userId = :vendorId', { vendorId });
     if (medicineId) qb.andWhere('vm.medicineId = :medicineId', { medicineId });
@@ -103,6 +115,83 @@ export class VendorMedicineService {
     const startYear = month >= 7 ? year : year - 1;
     const endYear = startYear + 1;
     return `${startYear}-${endYear}`;
+  }
+
+  async getContracts(params: {
+    contractYear?: string;
+    firstName?: string;
+    lastName?: string;
+    companyName?: string;
+    email?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const { contractYear, firstName, lastName, companyName, email } = params;
+    const page = params.page ?? 1;
+    const limit = params.limit ?? 10;
+
+    const buildQb = () => {
+      const qb = this.vendorMedicineRepo
+        .createQueryBuilder('vm')
+        .leftJoin(
+          'mis_vendor_details',
+          'vd',
+          'vd.mis_user_id = vm.mis_user_id',
+        );
+
+      if (contractYear)
+        qb.andWhere('vm.contract_year = :contractYear', { contractYear });
+      if (firstName)
+        qb.andWhere('vd.first_name ILIKE :firstName', {
+          firstName: `%${firstName}%`,
+        });
+      if (lastName)
+        qb.andWhere('vd.last_name ILIKE :lastName', {
+          lastName: `%${lastName}%`,
+        });
+      if (companyName)
+        qb.andWhere('vd.company_name ILIKE :companyName', {
+          companyName: `%${companyName}%`,
+        });
+      if (email) qb.andWhere('vd.email ILIKE :email', { email: `%${email}%` });
+
+      return qb;
+    };
+
+    const countRaw = await buildQb()
+      .select(
+        'COUNT(DISTINCT (vm.mis_user_id::text || vm.contract_year))',
+        'count',
+      )
+      .getRawOne<{ count: string }>();
+    const total = parseInt(countRaw?.count ?? '0', 10);
+
+    const data = await buildQb()
+      .select([
+        'vm.mis_user_id AS "vendorId"',
+        'vm.contract_year AS "contractYear"',
+        'COUNT(vm.id) AS "medicineCount"',
+        'MAX(vd.first_name) AS "firstName"',
+        'MAX(vd.last_name) AS "lastName"',
+        'MAX(vd.company_name) AS "companyName"',
+        'MAX(vd.cnic) AS "cnic"',
+        'MAX(vd.license_registration_no) AS "licenseRegistrationNo"',
+        'MAX(vd.tax_ntn_no) AS "taxNtnNo"',
+        'MAX(vd.phone_number) AS "phoneNumber"',
+        'MAX(vd.email) AS "email"',
+        'MAX(vd.address) AS "address"',
+      ])
+      .groupBy('vm.mis_user_id, vm.contract_year')
+      .orderBy('vm.mis_user_id', 'ASC')
+      .addOrderBy('vm.contract_year', 'ASC')
+      .offset((page - 1) * limit)
+      .limit(limit)
+      .getRawMany();
+
+    return {
+      data,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async getVendorsByMedicineVariant(params: {

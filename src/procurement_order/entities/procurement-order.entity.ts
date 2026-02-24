@@ -21,6 +21,9 @@ export class ProcurementOrder extends BaseEntityInfo {
   @Column({ name: 'order_number', type: 'varchar' })
   orderNumber: string;
 
+  @Column({ name: 'completion_date', type: 'date' })
+  completionDate: Date;
+
   @OneToMany(() => ProcurementOrderDetails, (detail) => detail.order)
   details: ProcurementOrderDetails[];
 }
