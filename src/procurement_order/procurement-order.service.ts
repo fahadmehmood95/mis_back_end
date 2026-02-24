@@ -25,6 +25,7 @@ import { MedicineStore } from 'src/medicine-store/entities/medicine-store.entity
 import { GetProcurementOrdersFiltersDto } from './dto/get-procurement-orders-filters.dto';
 import { GetVendorProcurementOrdersDto } from 'src/vendor/dto/get-vendor-procurement-orders.dto';
 import { successResponse } from 'src/common/utils/response.util';
+import { HelperUtility } from 'src/common/utils/helper.util';
 
 @Injectable()
 export class ProcurementOrderService {
@@ -67,12 +68,16 @@ export class ProcurementOrderService {
       for (const [userId, items] of ordersByUser) {
         const priceMap = await this.validateVendorMedicines(userId, items);
 
+        const completionDate = new Date();
+        completionDate.setDate(completionDate.getDate() + 30);
+
         const order = this.orderRepo.create({
           userId,
           districtId,
           orderStatus: OrderProcurementStatus.SENT_TO_VENDOR,
           orderNumber: '',
           createdById,
+          completionDate,
         });
 
         const savedOrder = await this.generateNumberAndSave(order, queryRunner);
@@ -145,14 +150,18 @@ export class ProcurementOrderService {
           ? 'No Data Found'
           : 'Procurement orders fetched successfully';
 
-      return successResponse(data, message, 200, page, limit, count);
+      const mapped = data.map((o) => ({
+        ...o,
+        urgency: HelperUtility.computeUrgency(o.completionDate),
+      }));
+      return successResponse(mapped, message, 200, page, limit, count);
     } catch (err) {
       console.error('findAll failed:', err);
       throw err;
     }
   }
 
-  async findById(id: number, createdById?: number): Promise<ProcurementOrder> {
+  async findById(id: number, createdById?: number) {
     const where: any = { id };
     if (createdById) {
       where.createdById = createdById;
@@ -172,7 +181,10 @@ export class ProcurementOrderService {
       throw new NotFoundException(`Procurement order with id ${id} not found`);
     }
 
-    return order;
+    return {
+      ...order,
+      urgency: HelperUtility.computeUrgency(order.completionDate),
+    };
   }
 
   private async saveOrderDetails(
@@ -269,7 +281,11 @@ export class ProcurementOrderService {
           ? 'No Data Found'
           : 'Procurement orders fetched successfully';
 
-      return successResponse(data, message, 200, page, limit, count);
+      const mapped = data.map((o) => ({
+        ...o,
+        urgency: HelperUtility.computeUrgency(o.completionDate),
+      }));
+      return successResponse(mapped, message, 200, page, limit, count);
     } catch (err) {
       console.error('getUserProcurementOrders failed:', err);
       throw err;

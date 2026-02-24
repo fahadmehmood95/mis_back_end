@@ -10,7 +10,7 @@ import { Request } from 'express';
 import { Repository } from 'typeorm';
 import { User } from 'src/users/entities/user.entity';
 import { ACCESS_TOKEN } from 'src/common/app.constants';
-import { ExceptionUtility } from 'src/common/utils/helper.util';
+import { HelperUtility } from 'src/common/utils/helper.util';
 
 @Injectable()
 export class JwtUserAuthGuard implements CanActivate {
@@ -52,7 +52,7 @@ export class JwtUserAuthGuard implements CanActivate {
 
       return true;
     } catch (err) {
-      throw ExceptionUtility.generateException(err, err.message);
+      throw HelperUtility.generateException(err, err.message);
     }
   }
 }

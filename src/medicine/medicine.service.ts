@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { successResponse } from 'src/common/utils/response.util';
 import { ApiResponseMessages } from 'src/common/api-messages.constants';
-import { ExceptionUtility } from 'src/common/utils/helper.util';
+import { HelperUtility } from 'src/common/utils/helper.util';
 import { Medicine } from './entities/medicine.entity';
 import { GetMedicinesFiltersDto } from './dto/get-medicines-filters.dto';
 import { GetMedicinesResponseDto } from './dto/medicine-response.dto';
@@ -65,7 +65,7 @@ export class MedicineService {
       return successResponse(data, message, 200, page, limit, count);
     } catch (error) {
       console.error(ApiResponseMessages.FAC_FET_FAILED, error);
-      throw ExceptionUtility.generateException(
+      throw HelperUtility.generateException(
         error,
         ApiResponseMessages.FAC_FET_FAILED,
       );

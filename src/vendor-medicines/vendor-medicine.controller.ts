@@ -13,6 +13,7 @@ import { MedicineVariantWithMedicineDto } from './dto/medicine-variant-response.
 import { VendorMedicineResponseDto } from './dto/vendor-medicine-response.dto';
 import { VendorsByMedicineVariantResponseDto } from './dto/get-vendor-medicine-variant-response.dto';
 import { GetVendorsByMedicineVariantQueryDto } from './dto/get-vendor-medicine-variant.dto';
+import { GetVendorContractsQueryDto } from './dto/get-vendor-contracts-query.dto';
 import { JwtUserAuthGuard } from 'src/auth/jwt-user-auth.guard';
 import { DhoOrPmiRoleGuard } from 'src/auth/guards/dho-or-pmi-role.guard';
 import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
@@ -37,6 +38,23 @@ export class VendorMedicineController {
     return this.vendorMedicineService.getMedicineVariants({
       medicineId,
       medicineName: q.medicineName,
+    });
+  }
+
+  @Get('contracts')
+  @UseGuards(DhoOrPmiRoleGuard)
+  @ApiOperation({
+    summary: 'Get all vendor contracts grouped by vendor and contract year',
+  })
+  async getContracts(@Query() q: GetVendorContractsQueryDto) {
+    return this.vendorMedicineService.getContracts({
+      contractYear: q.contractYear,
+      firstName: q.firstName,
+      lastName: q.lastName,
+      companyName: q.companyName,
+      email: q.email,
+      page: q.page,
+      limit: q.limit,
     });
   }
 
