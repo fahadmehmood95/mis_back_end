@@ -20,6 +20,7 @@ export class DistrictsService {
   async findAll() {
     const response = await this.districtRepository.find({
       select: ['id', 'name'],
+      relations: ['division'],
     });
     return successResponse(response, 'District fetched successfully', 200);
   }

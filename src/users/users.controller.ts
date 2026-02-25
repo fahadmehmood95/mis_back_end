@@ -12,13 +12,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiParam,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
-import { JwtAdminAuthGuard } from 'src/auth/jwt-admin-auth.guard';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateUserProfileDto } from './dto/types';
 import { JwtUserAuthGuard } from 'src/auth/jwt-user-auth.guard';
