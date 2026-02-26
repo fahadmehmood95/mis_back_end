@@ -72,8 +72,3 @@ export enum MedicineQuantityType {
   CASE = 'CASE',
   PALLET = 'PALLET',
 }
-
-export enum ContractYearEnum {
-  FY_2025_2026 = '2025-2026',
-  FY_2026_2027 = '2026-2027',
-}
