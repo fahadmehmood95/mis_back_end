@@ -28,6 +28,7 @@ import { MedicineModule } from './medicine/medicine.module';
 import { ProcurementOrderModule } from './procurement_order/procurement-order.module';
 import { VendorMedicineModule } from './vendor-medicines/vendor-medicine.module';
 import { MedicineStoreModule } from './medicine-store/medicine-store.module';
+import { ProcurementOrderQrCodeModule } from './procurement-order-qrcode/procurement-order-qrcode.module';
 
 dotenv.config();
 const dataSource = createDataSource();
@@ -77,6 +78,7 @@ const dataSource = createDataSource();
     ProcurementOrderModule,
     VendorMedicineModule,
     MedicineStoreModule,
+    ProcurementOrderQrCodeModule,
   ],
   controllers: [],
   providers: [AppService],
