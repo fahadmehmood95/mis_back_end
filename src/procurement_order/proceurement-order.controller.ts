@@ -67,7 +67,73 @@ export class ProcurementOrderController {
     description:
       'Returns paginated procurement orders. Admin sees all orders. All other roles are filtered by their district.',
   })
-  @ApiOkResponse({ description: 'Procurement orders fetched successfully' })
+  @ApiForbiddenResponse({
+    description: 'DHO, Store Keeper or Admin access only',
+  })
+  @ApiOkResponse({
+    description: 'Procurement orders fetched successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        status: { type: 'number', example: 200 },
+        message: {
+          type: 'string',
+          example: 'Procurement orders fetched successfully',
+        },
+        page: { type: 'number', example: 1 },
+        limit: { type: 'number', example: 10 },
+        count: { type: 'number', example: 25 },
+        lastPage: { type: 'number', example: 3 },
+        data: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'number', example: 1 },
+              orderNumber: { type: 'string', example: 'PO-20260219-1' },
+              orderStatus: {
+                type: 'string',
+                enum: [
+                  'Draft',
+                  'Sent to Vendor',
+                  'Acknowledged by Vendor',
+                  'In preparation',
+                  'Dispatched by Vendor',
+                  'Received by DHO',
+                  'GRN Generated',
+                  'GRN Verified and Approved',
+                ],
+                example: 'Sent to Vendor',
+              },
+              userId: { type: 'number', example: 5 },
+              districtId: { type: 'number', example: 2 },
+              completionDate: {
+                type: 'string',
+                format: 'date',
+                example: '2026-03-21',
+              },
+              urgency: {
+                type: 'string',
+                enum: ['low', 'medium', 'high'],
+                example: 'medium',
+              },
+              createdAt: {
+                type: 'string',
+                format: 'date-time',
+                example: '2026-02-19T10:00:00.000Z',
+              },
+              updatedAt: {
+                type: 'string',
+                format: 'date-time',
+                example: '2026-02-19T10:00:00.000Z',
+              },
+            },
+          },
+        },
+      },
+    },
+  })
   async findAll(
     @Query() filters: GetProcurementOrdersFiltersDto,
     @Req() request: Request,
@@ -76,7 +142,7 @@ export class ProcurementOrderController {
     const role = user?.role;
     const districtId =
       role === RoleName.ADMIN ? null : (user?.districtId ?? null);
-    return this.orderService.findAll(filters, role, districtId);
+    return this.orderService.findAll(filters, districtId);
   }
 
   @Get(':id')
@@ -87,8 +153,109 @@ export class ProcurementOrderController {
       'Returns a single procurement order with its details including medicine and variant info. Admin can access any order, DHO can only access their own.',
   })
   @ApiParam({ name: 'id', type: Number, required: true, example: 1 })
-  @ApiOkResponse({ description: 'Procurement order fetched successfully' })
+  @ApiForbiddenResponse({ description: 'DHO or Admin access only' })
   @ApiNotFoundResponse({ description: 'Procurement order not found' })
+  @ApiOkResponse({
+    description: 'Procurement order fetched successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        id: { type: 'number', example: 1 },
+        orderNumber: { type: 'string', example: 'PO-20260219-1' },
+        orderStatus: {
+          type: 'string',
+          enum: [
+            'Draft',
+            'Sent to Vendor',
+            'Acknowledged by Vendor',
+            'In preparation',
+            'Dispatched by Vendor',
+            'Received by DHO',
+            'GRN Generated',
+            'GRN Verified and Approved',
+          ],
+          example: 'Sent to Vendor',
+        },
+        userId: { type: 'number', example: 5 },
+        districtId: { type: 'number', example: 2 },
+        completionDate: {
+          type: 'string',
+          format: 'date',
+          example: '2026-03-21',
+        },
+        urgency: {
+          type: 'string',
+          enum: ['low', 'medium', 'high'],
+          example: 'medium',
+        },
+        createdAt: {
+          type: 'string',
+          format: 'date-time',
+          example: '2026-02-19T10:00:00.000Z',
+        },
+        updatedAt: {
+          type: 'string',
+          format: 'date-time',
+          example: '2026-02-19T10:00:00.000Z',
+        },
+        details: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'number', example: 10 },
+              procurementOrderId: { type: 'number', example: 1 },
+              medicineId: { type: 'number', example: 3 },
+              medicineVariantId: { type: 'number', example: 7 },
+              unitPrice: { type: 'number', example: 12.5 },
+              quantity: { type: 'number', example: 100 },
+              totalPrice: { type: 'number', example: 1250 },
+              medicine: {
+                type: 'object',
+                properties: {
+                  id: { type: 'number', example: 3 },
+                  name: { type: 'string', example: 'Paracetamol' },
+                  generic_name: { type: 'string', example: 'Acetaminophen' },
+                  description: {
+                    type: 'string',
+                    example: 'Pain reliever and fever reducer',
+                  },
+                  category: { type: 'string', example: 'Analgesic' },
+                  contraceptive: { type: 'boolean', example: false },
+                },
+              },
+              variant: {
+                type: 'object',
+                properties: {
+                  id: { type: 'number', example: 7 },
+                  strength: { type: 'string', example: '500mg' },
+                  unit: {
+                    type: 'string',
+                    enum: [
+                      'Tablet',
+                      'Capsule',
+                      'Injection',
+                      'Sachet',
+                      'Syrup',
+                      'Bottle',
+                      'Cream',
+                      'Condom',
+                      'Pill',
+                      'Iud',
+                      'Implant',
+                      'IV Infusion',
+                      'Nebules',
+                    ],
+                    example: 'Tablet',
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  })
   async findById(
     @Param('id', ParseIntPipe) id: number,
     @Request() request: Request,
