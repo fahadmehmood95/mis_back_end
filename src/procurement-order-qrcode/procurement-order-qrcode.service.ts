@@ -215,15 +215,10 @@ export class ProcurementOrderQrCodeService {
 
     const scannedSoFar = parseInt(result?.total ?? '0', 10);
 
-    if (scannedSoFar >= detail.quantity) {
+    if (scannedSoFar + quantity > detail.quantity) {
       throw new ConflictException(
-        `QR codes already fully added for medicineId ${medicineId}, variantId ${variantId} in order ${procurementOrderId}`,
-      );
-    }
-
-    if (quantity !== detail.quantity) {
-      throw new ConflictException(
-        `Batch quantity (${quantity}) does not match ordered quantity (${detail.quantity}) for medicineId ${medicineId}, variantId ${variantId}`,
+        `Cannot add ${quantity} unit(s) for medicineId ${medicineId}, variantId ${variantId}: ` +
+          `${scannedSoFar} already scanned, ordered quantity is ${detail.quantity}`,
       );
     }
   }

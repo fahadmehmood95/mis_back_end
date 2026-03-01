@@ -20,7 +20,7 @@ import { ProcurementOrderQrCodeService } from './procurement-order-qrcode.servic
 import { CreateQrCodeScanBatchDto } from './dto/create-qr-code-scan.dto';
 import { VendorRoleGuard } from 'src/auth/guards/vendor-role.guard';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import { VendorOrStoreKeeperRoleGuard } from 'src/auth/guards/vendor-or-store-keeper-role.guard';
+import { VendorDhoStoreKeeperRoleGuard } from 'src/auth/guards/vendor-dho-store-keeper-role.guard';
 
 @ApiTags('Medicine QR Code')
 @ApiBearerAuth()
@@ -49,7 +49,7 @@ export class ProcurementOrderQrCodeController {
   }
 
   @Get('/:procurementOrderId/medicines/:medicineId/variants/:variantId')
-  @UseGuards(VendorOrStoreKeeperRoleGuard)
+  @UseGuards(VendorDhoStoreKeeperRoleGuard)
   @ApiOperation({
     summary: 'Get QR code scans by procurement order, medicine and variant',
   })

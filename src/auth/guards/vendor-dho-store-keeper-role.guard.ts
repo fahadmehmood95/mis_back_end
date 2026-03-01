@@ -9,7 +9,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { RoleName } from '../../common/enums/enums';
 
 @Injectable()
-export class VendorOrStoreKeeperRoleGuard
+export class VendorDhoStoreKeeperRoleGuard
   extends AuthGuard('jwt')
   implements CanActivate
 {
@@ -30,10 +30,11 @@ export class VendorOrStoreKeeperRoleGuard
     if (
       role !== RoleName.VENDOR &&
       role !== RoleName.STORE_KEEPER &&
+      role !== RoleName.DHO &&
       role !== RoleName.ADMIN
     ) {
       throw new ForbiddenException(
-        'Vendor, Store Keeper, or Admin access only',
+        'Vendor, Store Keeper, DHO, or Admin access only',
       );
     }
 
