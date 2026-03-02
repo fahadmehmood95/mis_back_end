@@ -4,16 +4,21 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import { ProcurementOrder } from 'src/procurement_order/entities/procurement-order.entity';
 import { ProcurementOrderDetails } from 'src/procurement_order/entities/procurement-order-details.entity';
-import { CreateQrCodeScanBatchDto } from './dto/create-qr-code-scan.dto';
+import {
+  CreateQrCodeScanBatchDto,
+  UpdateQrCodeByDhoDto,
+} from './dto/create-qr-code-scan.dto';
 import { ProcurementOrderQrCodeScan } from './entities/procurement-order-qrcode.entity';
 import { User } from 'src/users/entities/user.entity';
 import { RoleName } from 'src/common/enums/enums';
+import { OrderProcurementStatus } from 'src/common/app.constants';
 
 @Injectable()
 export class ProcurementOrderQrCodeService {
@@ -105,20 +110,97 @@ export class ProcurementOrderQrCodeService {
     }
   }
 
-  async remove(procurementOrderQrcodeId: number, vendorUserId: number) {
+  async updateQrCode(
+    procurementOrderId: number,
+    procurementOrderQrcodeId: number,
+    dto: UpdateQrCodeByDhoDto,
+    userId: number,
+  ) {
     const record = await this.qrCodeRepo.findOne({
       where: { id: procurementOrderQrcodeId },
     });
 
     if (!record) {
-      throw new BadRequestException(
+      throw new NotFoundException(
         `QR code scan record ${procurementOrderQrcodeId} not found`,
       );
     }
 
-    if (record.vendorId !== vendorUserId) {
+    await this.validateUpdateQrCodePayload(userId, procurementOrderId);
+
+    record.qrCodeByDhoStorekeeper = dto.qrCodeByDhoStorekeeper;
+    record.dhoStoreKeeperId = userId;
+    record.updatedBy = { id: userId } as any;
+
+    return this.qrCodeRepo.save(record);
+  }
+
+  private async validateUpdateQrCodePayload(
+    userId: number,
+    procurementOrderId: number,
+  ): Promise<void> {
+    const [user, order] = await Promise.all([
+      this.userRepo.findOne({ where: { id: userId } }),
+      this.orderRepo.findOne({ where: { id: procurementOrderId } }),
+    ]);
+
+    if (!order) {
+      throw new NotFoundException(
+        `Procurement order ${procurementOrderId} not found`,
+      );
+    }
+
+    const allowedStatuses = [
+      OrderProcurementStatus.RECEIVED_BY_DHO,
+      OrderProcurementStatus.GRN_GENERATED,
+    ];
+
+    if (
+      !allowedStatuses.includes(order.orderStatus as OrderProcurementStatus)
+    ) {
+      throw new ConflictException(
+        `QR codes can only be updated when the procurement order is in "${OrderProcurementStatus.RECEIVED_BY_DHO}" or "${OrderProcurementStatus.GRN_GENERATED}" status. Current status: "${order.orderStatus}"`,
+      );
+    }
+
+    if (!user || user.district_id !== order.districtId) {
       throw new ForbiddenException(
-        `You are not authorized to delete this QR code scan record`,
+        `You are not authorized to update QR codes for this procurement order`,
+      );
+    }
+  }
+
+  async remove(
+    procurementOrderId: number,
+    procurementOrderQrcodeId: number,
+    vendorUserId: number,
+  ) {
+    const [order, record] = await Promise.all([
+      this.orderRepo.findOne({ where: { id: procurementOrderId } }),
+      this.qrCodeRepo.findOne({ where: { id: procurementOrderQrcodeId } }),
+    ]);
+
+    if (!order) {
+      throw new NotFoundException(
+        `Procurement order ${procurementOrderId} not found`,
+      );
+    }
+
+    if (order.userId !== vendorUserId) {
+      throw new ForbiddenException(
+        `You are not authorized to delete QR codes for this procurement order`,
+      );
+    }
+
+    if (order.orderStatus !== OrderProcurementStatus.IN_PREPARATION) {
+      throw new ConflictException(
+        `QR codes can only be deleted when the procurement order is in "${OrderProcurementStatus.IN_PREPARATION}" status. Current status: "${order.orderStatus}"`,
+      );
+    }
+
+    if (!record) {
+      throw new NotFoundException(
+        `QR code scan record ${procurementOrderQrcodeId} not found`,
       );
     }
 
@@ -186,6 +268,12 @@ export class ProcurementOrderQrCodeService {
     if (!order) {
       throw new BadRequestException(
         `Procurement order ${procurementOrderId} not found or does not belong to this vendor`,
+      );
+    }
+
+    if (order.orderStatus !== OrderProcurementStatus.IN_PREPARATION) {
+      throw new BadRequestException(
+        `QR codes can only be added when the procurement order is in "${OrderProcurementStatus.IN_PREPARATION}" status. Current status: "${order.orderStatus}"`,
       );
     }
 

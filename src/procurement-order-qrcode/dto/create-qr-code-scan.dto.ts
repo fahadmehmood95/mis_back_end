@@ -72,3 +72,12 @@ export class CreateQrCodeScanBatchDto {
   @Type(() => CreateQrCodeScanDto)
   items: CreateQrCodeScanDto[];
 }
+
+export class UpdateQrCodeByDhoDto {
+  @ApiProperty({
+    example: 'QR-DHO-2025-001',
+    description: 'QR code scanned by DHO or store keeper',
+  })
+  @IsString()
+  qrCodeByDhoStorekeeper: string;
+}

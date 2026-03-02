@@ -21,6 +21,7 @@ import {
 } from './dto/procurement-order-request.dto';
 import { OrderProcurementStatus } from 'src/common/app.constants';
 import { MedicineStore } from 'src/medicine-store/entities/medicine-store.entity';
+import { ProcurementOrderQrCodeScan } from 'src/procurement-order-qrcode/entities/procurement-order-qrcode.entity';
 import { GetProcurementOrdersFiltersDto } from './dto/get-procurement-orders-filters.dto';
 import { GetVendorProcurementOrdersDto } from 'src/vendor/dto/get-vendor-procurement-orders.dto';
 import { successResponse } from 'src/common/utils/response.util';
@@ -40,6 +41,9 @@ export class ProcurementOrderService {
 
     @InjectRepository(MedicineStore)
     private readonly medicineStoreRepo: Repository<MedicineStore>,
+
+    @InjectRepository(ProcurementOrderQrCodeScan)
+    private readonly qrCodeRepo: Repository<ProcurementOrderQrCodeScan>,
 
     private readonly dataSource: DataSource,
   ) {}
@@ -351,12 +355,48 @@ export class ProcurementOrderService {
         );
       }
 
+      if (nextStatus === OrderProcurementStatus.DISPATCHED_BY_VENDOR) {
+        await this.validateQrCodesBeforeDispatch(orderId);
+      }
+
       order.orderStatus = nextStatus;
       return this.orderRepo.save(order);
     } catch (err) {
       console.error('advanceVendorOrderStatus failed:', err);
       throw err;
     }
+  }
+
+  private async validateQrCodesBeforeDispatch(orderId: number): Promise<void> {
+    const details = await this.orderDetailsRepo.find({
+      where: { procurementOrderId: orderId },
+    });
+
+    await Promise.all(
+      details.map(async (detail) => {
+        const result = await this.qrCodeRepo
+          .createQueryBuilder('qr')
+          .select('COALESCE(SUM(qr.quantity), 0)', 'total')
+          .where('qr.procurementOrderId = :orderId', { orderId })
+          .andWhere('qr.medicineId = :medicineId', {
+            medicineId: detail.medicineId,
+          })
+          .andWhere('qr.variantId = :variantId', {
+            variantId: detail.medicineVariantId,
+          })
+          .andWhere('qr.qrCodeByVendor IS NOT NULL')
+          .getRawOne<{ total: string }>();
+
+        const scanned = parseInt(result?.total ?? '0', 10);
+
+        if (scanned !== detail.quantity) {
+          throw new ConflictException(
+            `QR code quantity mismatch for medicineId ${detail.medicineId}, variantId ${detail.medicineVariantId}: ` +
+              `${scanned} scanned via vendor QR but ${detail.quantity} required before dispatching`,
+          );
+        }
+      }),
+    );
   }
 
   async updateStatusViaDho(
