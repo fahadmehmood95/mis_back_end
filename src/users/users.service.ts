@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  BadRequestException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -28,7 +27,6 @@ import { Role } from 'src/roles/entities/role.entity';
 import { District } from 'src/districts/entities/district.entity';
 import { MailService } from 'src/common/mail/mail.service';
 import * as crypto from 'crypto';
-import { MailService } from 'src/common/mail/mail.service';
 
 @Injectable()
 export class UsersService {

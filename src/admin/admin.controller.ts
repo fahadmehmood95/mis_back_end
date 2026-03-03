@@ -84,18 +84,6 @@ export class AdminController {
     return this.usersService.updateUser(id, dto);
   }
 
-  @Delete('users/:id')
-  @UseGuards(JwtAdminAuthGuard)
-  @ApiOperation({
-    summary: 'Soft Delete a user by ID',
-    description: 'Soft deletes a user by marking them as inactive.',
-  })
-  @ApiParam({ name: 'id', type: Number })
-  @ApiResponse({ status: 200, description: 'User deleted successfully' })
-  remove(@Param('id') id: string): Promise<void> {
-    return this.usersService.remove(+id);
-  }
-
   @Delete('users/:id/')
   @ApiBearerAuth()
   @UseGuards(JwtAdminAuthGuard)
