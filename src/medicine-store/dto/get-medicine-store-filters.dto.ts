@@ -1,10 +1,14 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsNumber, IsOptional } from 'class-validator';
+import { IsNumber, IsOptional, IsString } from 'class-validator';
 import { PaginationDto } from 'src/common/utils/pagination.dto';
 
 export class GetMedicineStoreFiltersDto extends PaginationDto {
+  @ApiPropertyOptional({
+    example: 'Paracetamol',
+    description: 'Filter by medicine name (partial match)',
+  })
   @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  districtId?: number;
+  @IsString()
+  medicineName?: string;
 }

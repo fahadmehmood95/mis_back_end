@@ -33,6 +33,12 @@ export class MedicineStoreService {
       qb.andWhere('store.districtId = :districtId', { districtId });
     }
 
+    if (filters.medicineName) {
+      qb.andWhere('medicine.name ILIKE :medicineName', {
+        medicineName: `%${filters.medicineName}%`,
+      });
+    }
+
     qb.skip(skip).take(limit);
 
     const [data, count] = await qb.getManyAndCount();
