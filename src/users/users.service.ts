@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -21,10 +22,12 @@ import { RoleName, UserStatus } from 'src/common/enums/enums';
 import { UpdateUserProfileDto } from './dto/types';
 import { UserListResponseDto } from './dto/user-response.dto';
 import { ApiResponseMessages } from 'src/common/api-messages.constants';
-import { ExceptionUtility } from 'src/common/utils/helper.util';
+import { HelperUtility } from 'src/common/utils/helper.util';
 import { EditUserDto } from './dto/edit-user.dto';
 import { Role } from 'src/roles/entities/role.entity';
 import { District } from 'src/districts/entities/district.entity';
+import { MailService } from 'src/common/mail/mail.service';
+import * as crypto from 'crypto';
 import { MailService } from 'src/common/mail/mail.service';
 
 @Injectable()
@@ -42,6 +45,7 @@ export class UsersService {
     private readonly districtsRepository: Repository<District>,
 
     private readonly dataSource: DataSource,
+    private readonly mailerService: MailService,
   ) {}
 
   private readonly logger: Logger = new Logger(UsersService.name);
@@ -178,42 +182,66 @@ export class UsersService {
     });
   }
 
-  async resetPassword(
-    currentUserId: number,
-    id: number,
-    password: string,
-  ): Promise<any> {
-    try {
-      const adminUser = await this.usersRepository.findOne({
-        where: { id: currentUserId },
-        relations: ['role'],
+  async requestPasswordReset(userId: number, email: string): Promise<void> {
+    const { resetToken, resetExpiry, userEmail } =
+      await this.dataSource.transaction(async (manager) => {
+        const repo = manager.getRepository(User);
+
+        const user = await repo.findOne({
+          where: { id: userId },
+          select: ['id', 'email', 'resetPasswordToken', 'resetTokenExpiry'],
+        });
+
+        if (!user) throw new NotFoundException('User not found');
+
+        if (user.email.toLowerCase() !== email.toLowerCase()) {
+          throw new BadRequestException('Email does not match user');
+        }
+
+        const resetToken = this.generateResetToken24();
+        const resetExpiry = this.addMinutes(new Date(), 5);
+
+        await repo.update(
+          { id: user.id },
+          {
+            resetPasswordToken: resetToken,
+            resetTokenExpiry: resetExpiry,
+          },
+        );
+
+        return { resetToken, resetExpiry, userEmail: user.email };
       });
 
-      if (!adminUser || adminUser.role.name !== RoleName.ADMIN) {
-        throw new UnauthorizedException(
-          'Only super admins can reset passwords',
-        );
-      }
+    const link = this.buildResetLink(resetToken);
+    console.log(link);
 
-      const user = await this.usersRepository.findOne({ where: { id } });
+    await this.mailerService.sendPasswordResetEmail(userEmail, link);
+  }
 
-      if (!user) {
-        throw new NotFoundException('User not found');
-      }
+  async resetPasswordWithToken(
+    token: string,
+    newPassword: string,
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const repo = manager.getRepository(User);
+      const user = await repo.findOne({
+        where: { resetPasswordToken: token },
+        select: ['id', 'password', 'resetPasswordToken', 'resetTokenExpiry'],
+      });
 
-      user.password = await bcrypt.hash(password, 10);
+      const validatedUser = this.validateResetPayload(user, token);
 
-      const updatedUser = await this.usersRepository.save(user);
+      const hashed = await this.hashPassword(newPassword);
 
-      return successResponse(
-        updatedUser,
-        'User password reset successfully',
-        200,
+      await repo.update(
+        { id: validatedUser.id },
+        {
+          password: hashed,
+          resetPasswordToken: null,
+          resetTokenExpiry: null,
+        },
       );
-    } catch (error) {
-      const message = error.message ?? 'User password reset failed';
-      return errorResponse(message, 500, error.message);
-    }
+    });
   }
 
   async findOne(id: number): Promise<User> {
@@ -267,7 +295,7 @@ export class UsersService {
         ApiResponseMessages.USER_PROFILE_UPDATE_FAILED,
         error.stack,
       );
-      throw ExceptionUtility.generateException(
+      throw HelperUtility.generateException(
         error,
         ApiResponseMessages.USER_PROFILE_UPDATE_FAILED,
       );
@@ -331,5 +359,58 @@ export class UsersService {
     const saved = await this.usersRepository.save(user);
 
     return saved;
+  }
+
+  private generateResetToken24(): string {
+    return crypto.randomBytes(18).toString('base64url').slice(0, 24);
+  }
+
+  private addMinutes(date: Date, minutes: number): Date {
+    return new Date(date.getTime() + minutes * 60_000);
+  }
+
+  private buildResetLink(token: string): string {
+    const origin = process.env.CORS_ORIGIN;
+    const path = process.env.RESET_PASS_PATH;
+
+    if (!origin || !path) {
+      throw new Error('CORS_ORIGIN or RESET_PASS_PATH is not set');
+    }
+    return `${origin}${path}?token=${encodeURIComponent(token)}`;
+  }
+
+  private async hashPassword(password: string): Promise<string> {
+    const saltRounds = 10;
+    return bcrypt.hash(password, saltRounds);
+  }
+
+  private safeTokenEquals(a: string, b: string): boolean {
+    const aBuf = Buffer.from(a);
+    const bBuf = Buffer.from(b);
+    if (aBuf.length !== bBuf.length) return false;
+    return crypto.timingSafeEqual(aBuf, bBuf);
+  }
+
+  private validateResetPayload(user: User | null, token: string): User {
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const savedToken = user.resetPasswordToken;
+    const expiry = user.resetTokenExpiry;
+
+    if (!savedToken || !expiry) {
+      throw new BadRequestException('Invalid reset password token');
+    }
+
+    if (!this.safeTokenEquals(savedToken, token)) {
+      throw new BadRequestException('Invalid reset password token');
+    }
+
+    if (new Date() > expiry) {
+      throw new BadRequestException('Invalid reset password token');
+    }
+
+    return user;
   }
 }

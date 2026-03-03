@@ -1,28 +1,11 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Patch,
-  Param,
-  Delete,
-  UseGuards,
-} from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBody,
-  ApiParam,
-} from '@nestjs/swagger';
+import { Controller, Get, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { DivisionService } from './division.service';
-import { CreateDivisionDto } from './dto/create-division.dto';
-import { UpdateDivisionDto } from './dto/update-division.dto';
-import { JwtAdminAuthGuard } from 'src/auth/jwt-admin-auth.guard';
 import { Division } from './entities/division.entity';
 import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
 
 @ApiTags('Division')
+@UseGuards(JwtOrAuthGuard)
 @Controller('division')
 export class DivisionController {
   constructor(private readonly divisionService: DivisionService) {}

@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
-import { AppController } from './app.controller';
+
 import { AppService } from './app.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from './users/users.module';
@@ -27,6 +27,8 @@ import { PmiModule } from './pmi/pmi.module';
 import { MedicineModule } from './medicine/medicine.module';
 import { ProcurementOrderModule } from './procurement_order/procurement-order.module';
 import { VendorMedicineModule } from './vendor-medicines/vendor-medicine.module';
+import { MedicineStoreModule } from './medicine-store/medicine-store.module';
+import { ProcurementOrderQrCodeModule } from './procurement-order-qrcode/procurement-order-qrcode.module';
 
 dotenv.config();
 const dataSource = createDataSource();
@@ -75,8 +77,10 @@ const dataSource = createDataSource();
     MedicineModule,
     ProcurementOrderModule,
     VendorMedicineModule,
+    MedicineStoreModule,
+    ProcurementOrderQrCodeModule,
   ],
-  controllers: [AppController],
+  controllers: [],
   providers: [AppService],
 })
 export class AppModule {}

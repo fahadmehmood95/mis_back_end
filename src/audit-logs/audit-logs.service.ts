@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { AuditLog } from './entities/audit-logs.entity';
 import { AuditLogsPaginationDto } from './dto/audit-logs-pagination.dto';
 import { AuditLogsResponseDto } from './dto/audit-logs-response.dto';
-import { ExceptionUtility } from 'src/common/utils/helper.util';
+import { HelperUtility } from 'src/common/utils/helper.util';
 import { ApiResponseMessages } from 'src/common/api-messages.constants';
 
 @Injectable()
@@ -54,7 +54,7 @@ export class AuditLogsService {
         ApiResponseMessages.AUDIT_LOGS_FETCH_ERROR,
         error.stack,
       );
-      throw ExceptionUtility.generateException(
+      throw HelperUtility.generateException(
         error,
         ApiResponseMessages.AUDIT_LOGS_FETCH_ERROR,
       );

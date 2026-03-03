@@ -55,7 +55,20 @@ export enum MedicineUnit {
   NEBULES = 'Nebules',
 }
 
-export enum ContractYearEnum {
-  FY_2025_2026 = '2025-2026',
-  FY_2026_2027 = '2026-2027',
+export enum MedicineQuantityType {
+  UNIT = 'UNIT',
+  STRIP = 'STRIP',
+  BLISTER = 'BLISTER',
+  BOTTLE = 'BOTTLE',
+  VIAL = 'VIAL',
+  AMPOULE = 'AMPOULE',
+  SYRINGE = 'SYRINGE',
+  TUBE = 'TUBE',
+  SACHET = 'SACHET',
+  BOX = 'BOX',
+  PACK = 'PACK',
+  KIT = 'KIT',
+  CARTON = 'CARTON',
+  CASE = 'CASE',
+  PALLET = 'PALLET',
 }

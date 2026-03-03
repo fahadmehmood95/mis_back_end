@@ -5,6 +5,7 @@ import { MedicineCategories } from 'src/common/enums/enums';
 import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
 import { GetMedicinesResponseDto } from './dto/medicine-response.dto';
 
+@UseGuards(JwtOrAuthGuard)
 @Controller('medicine')
 export class MedicineController {
   constructor(private readonly medicineService: MedicineService) {}

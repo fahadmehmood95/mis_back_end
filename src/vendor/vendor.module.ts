@@ -7,27 +7,19 @@ import { User } from '../users/entities/user.entity';
 import { VendorDetails } from './entities/vendor-details.entity';
 import { VendorDocs } from './entities/vendor-docs.entity';
 import { ServiceUtility } from 'src/common/utils/service-utils.common';
-import { JwtPmiOrAdminAuthGuard } from 'src/auth/guards/jwt-pmi-or-admin.guard';
 import { AuthModule } from 'src/auth/auth.module';
 import { Role } from 'src/roles/entities/role.entity';
-import { ProcurementOrder } from 'src/procurement_order/entities/procurement-order.entity';
-import { ProcurementOrderDetails } from 'src/procurement_order/entities/procurement-order-details.entity';
+import { ProcurementOrderModule } from 'src/procurement_order/procurement-order.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      User,
-      VendorDetails,
-      VendorDocs,
-      Role,
-      ProcurementOrder,
-      ProcurementOrderDetails,
-    ]),
+    TypeOrmModule.forFeature([User, VendorDetails, VendorDocs, Role]),
     MailModule,
     AuthModule,
+    ProcurementOrderModule,
   ],
   controllers: [VendorController],
-  providers: [VendorService, ServiceUtility, JwtPmiOrAdminAuthGuard],
+  providers: [VendorService, ServiceUtility],
   exports: [VendorService],
 })
 export class VendorModule {}

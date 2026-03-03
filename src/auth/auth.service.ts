@@ -39,6 +39,10 @@ export class AuthService {
   ) {}
 
   async login(dto: LoginDto, isSuperAdmin = false) {
+    this.logger.log(
+      `Login attempt: email=${dto.email} adminFlow=${isSuperAdmin}`,
+    );
+
     const user = await this.usersService.findByEmail(dto.email);
 
     const userRole = [
@@ -50,14 +54,21 @@ export class AuthService {
 
     const isValid = user && (await bcrypt.compare(dto.password, user.password));
     if (!isValid) {
+      this.logger.warn(
+        `Login failed: invalid credentials for email=${dto.email}`,
+      );
       throw new UnauthorizedException('Invalid credentials');
     }
 
     if (isSuperAdmin && ![RoleName.ADMIN].includes(user.role.name)) {
+      this.logger.warn(`Login failed: user id=${user.id} is not an admin`);
       throw new UnauthorizedException('Not a super admin or admin');
     }
 
     if (!isSuperAdmin && !userRole.includes(user.role.name)) {
+      this.logger.warn(
+        `Login failed: user id=${user.id} has invalid role=${user.role.name}`,
+      );
       throw new UnauthorizedException('Invalid user');
     }
 
@@ -65,7 +76,11 @@ export class AuthService {
       user.userPermissions.permission.payload = this.routesService.getRoutes();
     }
 
-    const payload = { sub: user.id, role: user.role.name };
+    const payload = {
+      sub: user.id,
+      role: user.role.name,
+      districtId: user.district_id ?? null,
+    };
 
     const token = await this.jwtService.signAsync(payload, {
       expiresIn: process.env.JWT_EXPIRES_IN as any,
@@ -75,6 +90,9 @@ export class AuthService {
     user.access_token = token;
     await this.userRepository.save(user);
 
+    this.logger.log(
+      `Login successful: userId=${user.id} role=${user.role.name}`,
+    );
     this.hideUserData(user);
 
     return { access_token: token, user };

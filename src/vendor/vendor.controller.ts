@@ -2,7 +2,6 @@ import {
   Controller,
   Body,
   UseInterceptors,
-  UploadedFile,
   BadRequestException,
   UseGuards,
   Get,
@@ -12,6 +11,7 @@ import {
   Delete,
   ParseIntPipe,
   Req,
+  Patch,
   Post,
   UploadedFiles,
   NotFoundException,
@@ -19,8 +19,10 @@ import {
 import {
   ApiBearerAuth,
   ApiBody,
+  ApiConflictResponse,
   ApiConsumes,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -33,9 +35,8 @@ import { Res } from '@nestjs/common';
 
 import { VendorService } from './vendor.service';
 import { GetVendorsFiltersDto } from './dto/get-vendors-filters.dto';
-import { JwtPmiAuthGuard } from 'src/auth/guards/jwt-pmi-auth.guard';
-import { JwtPmiOrAdminAuthGuard } from 'src/auth/guards/jwt-pmi-or-admin.guard';
-import { JwtVendorAuthGuard } from 'src/auth/guards/jwt-vendor-auth.guard';
+import { PmiRoleGuard } from 'src/auth/guards/pmi-role.guard';
+import { VendorRoleGuard } from 'src/auth/guards/vendor-role.guard';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorDocInterceptor } from 'src/common/uploads/file-interceptors';
 import { ReplaceVendorMedicinesDto } from 'src/vendor-medicines/dto/create-vendor-medicines.dto';
@@ -46,20 +47,27 @@ import { VendorListResponseDto } from './dto/vendor.responses.dto';
 import { UpdateVendorResponseDto } from './dto/update-vendor-response.dto';
 import { GetVendorByIdResponseDto } from './dto/get-vendor-by-id-response.dto';
 import { GetVendorMedicinesQueryDto } from './dto/get-vendor-medicine.dto';
+import { VendorMedicinePaginatedResponseDto } from './dto/paginated-response.dto';
 import { GetVendorProcurementOrdersDto } from './dto/get-vendor-procurement-orders.dto';
+import { ProcurementOrderService } from 'src/procurement_order/procurement-order.service';
+import { JwtOrAuthGuard } from 'src/auth/jwt-or-auth.guard';
+import { PmiOrVendorRoleGuard } from 'src/auth/guards/pmi-or-vendor-role.guard';
+import { RoleName } from 'src/common/enums/enums';
 
 @ApiTags('Vendor')
+@UseGuards(JwtOrAuthGuard)
 @Controller('vendor')
 export class VendorController {
   constructor(
     private readonly vendorService: VendorService,
+    private readonly procurementOrderService: ProcurementOrderService,
 
     @InjectRepository(VendorDocs)
     private readonly vendorDocsRepo: Repository<VendorDocs>,
   ) {}
 
   @Get('/procurement-orders')
-  @UseGuards(JwtVendorAuthGuard)
+  @UseGuards(VendorRoleGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get procurement orders for the logged-in vendor' })
   @ApiOkResponse({
@@ -110,11 +118,43 @@ export class VendorController {
     @Query() filters: GetVendorProcurementOrdersDto,
   ) {
     const userId = ((request as any).user as any)?.userId;
-    return this.vendorService.getVendorProcurementOrders(userId, filters);
+    return this.procurementOrderService.getUserProcurementOrders(
+      userId,
+      filters,
+    );
+  }
+
+  @Patch('/:vendorId/procurement-order/:orderId/next-status')
+  @UseGuards(VendorRoleGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Advance procurement order to next status',
+    description:
+      'Vendor can move order status from "Sent to Vendor" through "Dispatched by Vendor". Throws conflict if order is beyond vendor-managed statuses.',
+  })
+  @ApiParam({ name: 'vendorId', type: Number, required: true, example: 1 })
+  @ApiParam({ name: 'orderId', type: Number, required: true, example: 1 })
+  @ApiOkResponse({ description: 'Order status advanced successfully' })
+  @ApiNotFoundResponse({
+    description: 'Procurement order not found for this vendor',
+  })
+  @ApiConflictResponse({
+    description: 'Order cannot be moved to the next status from vendor side',
+  })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Vendor or Admin access only' })
+  async advanceOrderStatus(
+    @Req() request: Request,
+    @Param('orderId', ParseIntPipe) orderId: number,
+  ) {
+    const vendorUserId = ((request as any).user as any)?.userId;
+    return this.procurementOrderService.advanceVendorOrderStatus(
+      orderId,
+      vendorUserId,
+    );
   }
 
   @Get('/')
-  @UseGuards(JwtPmiOrAdminAuthGuard)
   @ApiBearerAuth()
   @ApiOkResponse({ type: VendorListResponseDto })
   async getVendorsWithFilters(@Query() filters: GetVendorsFiltersDto) {
@@ -122,7 +162,7 @@ export class VendorController {
   }
 
   @Put('/:vendorId')
-  @UseGuards(JwtPmiOrAdminAuthGuard)
+  @UseGuards(PmiRoleGuard)
   @ApiBearerAuth()
   @ApiConsumes('multipart/form-data')
   @ApiParam({ name: 'vendorId', type: Number })
@@ -175,7 +215,7 @@ export class VendorController {
   }
 
   @Delete('/:vendorId/docs')
-  @UseGuards(JwtPmiOrAdminAuthGuard)
+  @UseGuards(PmiRoleGuard)
   @ApiBearerAuth()
   @ApiParam({ name: 'vendorId', type: Number })
   @ApiQuery({
@@ -202,14 +242,31 @@ export class VendorController {
   }
 
   @Get('/vendor-medicine')
-  @UseGuards(JwtPmiOrAdminAuthGuard)
+  @UseGuards(PmiOrVendorRoleGuard)
   @ApiBearerAuth()
-  async getVendorMedicines(@Query() query: GetVendorMedicinesQueryDto) {
+  @ApiOperation({
+    summary: 'Get vendor medicines',
+    description:
+      'Returns paginated vendor medicine contracts. Optionally filter by vendorId.',
+  })
+  @ApiOkResponse({ type: VendorMedicinePaginatedResponseDto })
+  @ApiUnauthorizedResponse({
+    description: 'Unauthorized - token missing or invalid',
+  })
+  @ApiForbiddenResponse({ description: 'PMI or Admin access only' })
+  async getVendorMedicines(
+    @Query() query: GetVendorMedicinesQueryDto,
+    @Req() request: Request,
+  ) {
+    const user = (request as any).user;
+    if (user?.role === RoleName.VENDOR) {
+      query.vendorId = user.userId;
+    }
     return this.vendorService.getVendorMedicines(query);
   }
 
   @Get('/:vendorId')
-  @UseGuards(JwtPmiOrAdminAuthGuard)
+  @UseGuards(PmiRoleGuard)
   @ApiBearerAuth()
   @ApiOkResponse({ type: GetVendorByIdResponseDto })
   @ApiParam({ name: 'vendorId', type: Number, required: true, example: 1 })
@@ -220,7 +277,7 @@ export class VendorController {
   }
 
   @Put('/:vendorId/vendor-medicine')
-  @UseGuards(JwtPmiOrAdminAuthGuard)
+  @UseGuards(PmiRoleGuard)
   @ApiBearerAuth()
   async replaceAll(
     @Param('vendorId', ParseIntPipe) vendorId: number,
@@ -230,7 +287,7 @@ export class VendorController {
   }
 
   @Post('/:vendorId/vendor-medicine')
-  @UseGuards(JwtPmiOrAdminAuthGuard)
+  @UseGuards(PmiRoleGuard)
   @ApiBearerAuth()
   async createBulk(
     @Param('vendorId', ParseIntPipe) vendorId: number,
@@ -240,7 +297,7 @@ export class VendorController {
   }
 
   @Delete('/:vendorId/vendor-medicine')
-  @UseGuards(JwtPmiOrAdminAuthGuard)
+  @UseGuards(PmiRoleGuard)
   @ApiBearerAuth()
   @ApiOkResponse({
     description: 'Vendor medicines deleted for the given contract year',
@@ -267,7 +324,7 @@ export class VendorController {
   }
 
   @Get('/:vendorId/docs/:docId')
-  @UseGuards(JwtPmiAuthGuard)
+  @UseGuards(PmiRoleGuard)
   async downloadVendorDoc(
     @Param('vendorId') vendorId: number,
     @Param('docId') docId: number,

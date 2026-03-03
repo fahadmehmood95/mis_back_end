@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Min } from 'class-validator';
 import { PaginationDto } from 'src/common/utils/pagination.dto';
 
 export class GetVendorMedicinesQueryDto extends PaginationDto {
@@ -10,4 +10,9 @@ export class GetVendorMedicinesQueryDto extends PaginationDto {
   @IsInt()
   @Min(1)
   vendorId?: number;
+
+  @ApiPropertyOptional({ type: String, example: '2025-2026' })
+  @IsOptional()
+  @IsString()
+  contractYear?: string;
 }

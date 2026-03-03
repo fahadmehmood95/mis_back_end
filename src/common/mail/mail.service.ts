@@ -76,42 +76,50 @@ export class MailService {
     }
   }
 
-  async sendNewPasswordEmail(
-    to: string,
-    fullName: string,
-    newPassword: string,
-  ) {
+  async sendPasswordResetEmail(to: string, link: string) {
     try {
       const from = process.env.SMTP_FROM ?? 'no-reply@example.com';
 
       await this.transporter.sendMail({
         from,
         to,
-        subject: 'Your New Temporary Password',
-        text: `Hi ${fullName},
+        subject: 'Password Reset Email',
+        text: `Hi,
 
-            Your password has been reset.
+          We received a request to reset your password.
 
-            New temporary password: ${newPassword}
+          Click the link below to reset your password:
+          ${link}
 
-            Please change it immediately after logging in.
+          This link will expire in 5 minutes.
 
-            Thanks`,
+          If you did not request this, please ignore this email.
+
+          Thanks`,
         html: `
-        <p>Hi ${fullName},</p>
-        <p>Your password has been reset.</p>
-        <p><b>New temporary password:</b> ${newPassword}</p>
-        <p>Please change it immediately after logging in.</p>
+        <p>Hi,</p>
+        <p>We received a request to reset your password.</p>
+        <p>
+          Click the link below to reset your password:
+        </p>
+        <p>
+          <a href="${link}" target="_blank">
+            Reset Password
+          </a>
+        </p>
+        <p>This link will expire in <b>5 minutes</b>.</p>
+        <p>If you did not request this, please ignore this email.</p>
         <p>Thanks</p>
       `,
       });
     } catch (err: any) {
       this.logger.error(
-        `Failed to send new password email to ${to}: ${err?.message ?? err}`,
+        `Failed to send password reset email to ${to}: ${err?.message ?? err}`,
         err?.stack,
       );
+
       throw new InternalServerErrorException(
-        'Failed to send new password email',
+        'Failed to send password reset email',
       );
     }
   }

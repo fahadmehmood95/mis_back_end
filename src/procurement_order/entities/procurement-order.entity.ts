@@ -12,11 +12,17 @@ export class ProcurementOrder extends BaseEntityInfo {
   @Column({ name: 'mis_user_id', type: 'int' })
   userId: number;
 
+  @Column({ name: 'district_id', type: 'int' })
+  districtId: number;
+
   @Column({ name: 'order_status', type: 'enum', enum: OrderProcurementStatus })
   orderStatus: OrderProcurementStatus;
 
   @Column({ name: 'order_number', type: 'varchar' })
   orderNumber: string;
+
+  @Column({ name: 'completion_date', type: 'date' })
+  completionDate: Date;
 
   @OneToMany(() => ProcurementOrderDetails, (detail) => detail.order)
   details: ProcurementOrderDetails[];

@@ -39,6 +39,7 @@ export class AdminController {
 
   @Post('/users')
   @UseGuards(JwtAdminAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({
     summary: 'Create a new user (Admin)',
     description:

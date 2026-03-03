@@ -23,6 +23,7 @@ import { MailModule } from 'src/common/mail/mail.module';
     ]),
     MailModule,
     forwardRef(() => AuthModule),
+    MailModule,
   ],
   controllers: [UsersController],
   providers: [UsersService, SocketGateway],
