@@ -282,48 +282,57 @@ export class VendorService {
     await queryRunner.startTransaction();
 
     try {
-      const vendor = await queryRunner.manager.findOne(VendorDetails, {
+      const vendor = await queryRunner.manager.findOne(User, {
         where: { id: vendorId },
+        relations: { vendorDetails: true, documents: true },
       });
+
       if (!vendor) throw new NotFoundException('Vendor not found');
 
-      if (dto.cnic !== undefined) vendor.cnic = dto.cnic;
-      if (dto.firstName !== undefined) vendor.firstName = dto.firstName;
-      if (dto.lastName !== undefined) vendor.lastName = dto.lastName;
-      if (dto.companyName !== undefined) vendor.companyName = dto.companyName;
-      if (dto.licenseRegistrationNo !== undefined)
-        vendor.licenseRegistrationNo = dto.licenseRegistrationNo;
-      if (dto.taxNtnNo !== undefined) vendor.taxNtnNo = dto.taxNtnNo;
-      if (dto.phoneNumber !== undefined) vendor.phoneNumber = dto.phoneNumber;
-      if (dto.email !== undefined) vendor.email = dto.email;
-      if (dto.address !== undefined) vendor.address = dto.address;
-      if (dto.bankAccountDetails !== undefined)
-        vendor.bankAccountDetails = dto.bankAccountDetails;
-
-      await queryRunner.manager.save(VendorDetails, vendor);
-
-      if (vendor.userId) {
-        const user = await queryRunner.manager.findOne(User, {
-          where: { id: vendor.userId },
-        });
-
-        if (user) {
-          if (dto.firstName !== undefined) user.first_name = dto.firstName;
-          if (dto.lastName !== undefined) user.last_name = dto.lastName;
-          if (dto.email !== undefined) user.email = dto.email;
-          await queryRunner.manager.save(User, user);
-        }
+      if (!vendor.vendorDetails) {
+        throw new BadRequestException(
+          'Vendor details not found for this vendor',
+        );
       }
+
+      const vd = vendor.vendorDetails;
+
+      if (dto.firstName !== undefined) vendor.first_name = dto.firstName;
+      if (dto.lastName !== undefined) vendor.last_name = dto.lastName;
+      if (dto.email !== undefined) vendor.email = dto.email;
+
+      if (dto.cnic !== undefined) vd.cnic = dto.cnic;
+
+      if (dto.firstName !== undefined) vd.firstName = dto.firstName;
+      if (dto.lastName !== undefined) vd.lastName = dto.lastName;
+      if (dto.email !== undefined) vd.email = dto.email;
+
+      if (dto.companyName !== undefined) vd.companyName = dto.companyName;
+      if (dto.licenseRegistrationNo !== undefined)
+        vd.licenseRegistrationNo = dto.licenseRegistrationNo;
+      if (dto.taxNtnNo !== undefined) vd.taxNtnNo = dto.taxNtnNo;
+      if (dto.phoneNumber !== undefined) vd.phoneNumber = dto.phoneNumber;
+      if (dto.address !== undefined) vd.address = dto.address;
+      if (dto.bankAccountDetails !== undefined)
+        vd.bankAccountDetails = dto.bankAccountDetails;
+
+      await queryRunner.manager.save(User, vendor);
+      await queryRunner.manager.save(VendorDetails, vd);
 
       if (uploaded.length > 0) {
         for (const { doc } of uploaded) {
-          await this.attachDocument(queryRunner, vendor, doc);
+          await this.attachDocument(
+            vendor.id,
+            queryRunner,
+            vendor.vendorDetails,
+            doc,
+          );
         }
       }
 
       const updatedVendor = await queryRunner.manager.findOne(User, {
         where: { id: vendor.id },
-        relations: { documents: true },
+        relations: { vendorDetails: true, documents: true },
       });
 
       await queryRunner.commitTransaction();
@@ -352,6 +361,7 @@ export class VendorService {
   }
 
   private async attachDocument(
+    userId: number,
     queryRunner: QueryRunner,
     vendor: VendorDetails,
     document: Express.Multer.File,
@@ -363,6 +373,7 @@ export class VendorService {
       vendor,
       documentName: document.originalname,
       documentPath: documentPathForDb,
+      userId: userId,
     });
 
     return queryRunner.manager.save(VendorDocs, doc);
@@ -376,8 +387,9 @@ export class VendorService {
     const absPathsToDelete: string[] = [];
 
     try {
-      const vendor = await queryRunner.manager.findOne(VendorDetails, {
+      const vendor = await queryRunner.manager.findOne(User, {
         where: { id: vendorId },
+        relations: { vendorDetails: true, documents: true },
       });
 
       if (!vendor) throw new NotFoundException('Vendor not found');
@@ -390,7 +402,7 @@ export class VendorService {
             id: docId,
             user: { id: vendorId },
           },
-          relations: ['vendor'],
+          relations: ['user'],
         });
 
         if (!one)
@@ -399,7 +411,7 @@ export class VendorService {
       } else {
         docs = await queryRunner.manager.find(VendorDocs, {
           where: { user: { id: vendorId } },
-          relations: ['vendor'],
+          relations: ['user'],
         });
       }
 
@@ -457,7 +469,7 @@ export class VendorService {
 
     const where = vendorId ? { email, id: Not(vendorId) } : { email };
 
-    const existingVendor = await this.vendorRepo.findOne({
+    const existingVendor = await this.usersRepo.findOne({
       where,
       select: ['id', 'email'],
     });
