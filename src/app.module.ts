@@ -29,6 +29,8 @@ import { ProcurementOrderModule } from './procurement_order/procurement-order.mo
 import { VendorMedicineModule } from './vendor-medicines/vendor-medicine.module';
 import { MedicineStoreModule } from './medicine-store/medicine-store.module';
 import { ProcurementOrderQrCodeModule } from './procurement-order-qrcode/procurement-order-qrcode.module';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'path';
 
 dotenv.config();
 const dataSource = createDataSource();
@@ -36,6 +38,10 @@ const dataSource = createDataSource();
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ScheduleModule.forRoot(),
+    ServeStaticModule.forRoot({
+      rootPath: join(process.cwd(), 'uploads'),
+      serveRoot: '/api/uploads',
+    }),
     TypeOrmModule.forRoot(dataSource.options),
     LoggerModule.forRoot({
       pinoHttp: {
