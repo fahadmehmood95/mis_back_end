@@ -146,7 +146,7 @@ export class ProcurementOrderController {
   }
 
   @Get(':id')
-  @UseGuards(DHORoleGuard)
+  @UseGuards(DhoOrStoreKeeperRoleGuard)
   @ApiOperation({
     summary: 'Get procurement order by ID',
     description:

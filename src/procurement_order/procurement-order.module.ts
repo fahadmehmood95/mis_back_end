@@ -6,7 +6,7 @@ import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.e
 import { MedicineStore } from 'src/medicine-store/entities/medicine-store.entity';
 import { ProcurementOrderQrCodeScan } from 'src/procurement-order-qrcode/entities/procurement-order-qrcode.entity';
 import { ProcurementOrderService } from './procurement-order.service';
-import { ProcurementOrderController } from './proceurement-order.controller';
+import { ProcurementOrderController } from './procurement-order.controller';
 import { AuthModule } from 'src/auth/auth.module';
 
 @Module({

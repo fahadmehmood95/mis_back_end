@@ -12,11 +12,12 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateUserProfileDto } from './dto/types';
 import { JwtUserAuthGuard } from 'src/auth/jwt-user-auth.guard';
 import { RequestResetPasswordDto } from './dto/request-reset.dto';
+import { User } from './entities/user.entity';
 
 @ApiTags('Users')
 @Controller('users')
@@ -26,14 +27,19 @@ export class UsersController {
   @Patch('update-profile')
   @UseGuards(JwtUserAuthGuard)
   @ApiOperation({
-    summary: 'Reset user profile details',
-    description: 'Allows the user to update their profile details.',
+    summary: 'Update user profile details',
+    description:
+      'Allows the authenticated user to update their profile details (first name, last name, password). Returns the updated user.',
+  })
+  @ApiOkResponse({
+    description: 'User profile updated successfully',
+    type: User,
   })
   @UsePipes(new ValidationPipe({ whitelist: true }))
   updateProfile(
     @Req() request: Request,
     @Body() updateUserProfileDto: UpdateUserProfileDto,
-  ): Promise<void> {
+  ): Promise<User> {
     return this.usersService.updateProfile(request, updateUserProfileDto);
   }
 

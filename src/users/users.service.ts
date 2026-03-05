@@ -252,9 +252,9 @@ export class UsersService {
   public async updateProfile(
     request: Request,
     updateUserProfileDto: UpdateUserProfileDto,
-  ): Promise<void> {
+  ): Promise<User> {
     try {
-      const userId = ((request as any).user as any)?.userId;
+      const userId = ((request as any).user as any)?.sub;
 
       let user = await this.usersRepository.findOneOrFail({
         where: { id: userId },
@@ -272,7 +272,7 @@ export class UsersService {
         user.password = await bcrypt.hash(updateUserProfileDto.password, 10);
       }
 
-      await this.usersRepository.save(user!);
+      return await this.usersRepository.save(user!);
     } catch (error) {
       this.logger.error(
         ApiResponseMessages.USER_PROFILE_UPDATE_FAILED,
