@@ -1,36 +1,43 @@
-// src/users/dto/update-user.dto.ts
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsInt, IsOptional, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsEmail,
+  IsInt,
+  IsOptional,
+  IsString,
+  MinLength,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class EditUserDto {
-  @ApiPropertyOptional({ example: 'John' })
-  @IsOptional()
+  @ApiProperty({ example: 'John' })
   @IsString()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
-  first_name?: string;
+  first_name: string;
 
-  @ApiPropertyOptional({ example: 'Doe' })
-  @IsOptional()
+  @ApiProperty({ example: 'Doe' })
   @IsString()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
-  last_name?: string;
+  last_name: string;
 
-  @ApiPropertyOptional({ example: 'john@example.com' })
-  @IsOptional()
+  @ApiProperty({ example: 'john@example.com' })
   @IsEmail()
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
-  email?: string;
+  email: string;
 
-  @ApiPropertyOptional({ example: 2, description: 'role_id to assign' })
-  @IsOptional()
+  @ApiProperty({ example: 2, description: 'role_id to assign' })
   @IsInt()
-  role_id?: number;
+  role_id: number;
 
   @ApiPropertyOptional({ example: 10, description: 'district_id to assign' })
-  @IsOptional()
   @IsInt()
+  @IsOptional()
   district_id?: number;
+
+  @ApiPropertyOptional({ example: 'StrongPassword123!' })
+  @IsOptional()
+  @IsString()
+  @MinLength(8)
+  password?: string;
 }

@@ -300,10 +300,6 @@ export class UsersService {
   }
 
   async updateUser(id: number, dto: EditUserDto): Promise<User> {
-    if (!dto || Object.keys(dto).length === 0) {
-      throw new BadRequestException('No fields provided');
-    }
-
     const user = await this.usersRepository.findOne({
       where: { id },
       relations: { role: true, district: true },
@@ -311,37 +307,36 @@ export class UsersService {
 
     if (!user) throw new NotFoundException(`User with id ${id} not found`);
 
-    if (dto.email) {
+    user.first_name = dto.first_name;
+    user.last_name = dto.last_name;
+
+    if (dto.email !== user.email) {
       const existing = await this.usersRepository.findOne({
         where: { email: dto.email, id: Not(id) },
-        select: ['id', 'email'],
+        select: ['id'],
       });
       if (existing) throw new ConflictException('Email is already in use');
-      user.email = dto.email;
+    }
+    user.email = dto.email;
+
+    const role = await this.rolesRepository.findOne({
+      where: { id: dto.role_id },
+    });
+    if (!role) throw new NotFoundException(`Role ${dto.role_id} not found`);
+    user.role = role;
+
+    const roleName = role.name as RoleName;
+    const requiresDistrict =
+      roleName === RoleName.DHO || roleName === RoleName.STORE_KEEPER;
+
+    if (!requiresDistrict && dto.district_id !== undefined) {
+      throw new BadRequestException(
+        `district_id is not allowed for role ${roleName}`,
+      );
     }
 
-    if (dto.first_name !== undefined) user.first_name = dto.first_name;
-    if (dto.last_name !== undefined) user.last_name = dto.last_name;
-
-    if (dto.role_id !== undefined) {
-      if (dto.role_id === null) {
-        throw new BadRequestException(
-          'Role cannot be null. To remove role, assign a new valid role.',
-        );
-      } else {
-        const role = await this.rolesRepository.findOne({
-          where: { id: dto.role_id },
-        });
-        if (!role) throw new NotFoundException(`Role ${dto.role_id} not found`);
-        user.role = role;
-      }
-    }
-
-    if (dto.district_id !== undefined) {
-      if (dto.district_id === null) {
-        // throw new BadRequestException('District cannot be null. To remove district, assign a new valid district.');
-        // do nothing
-      } else {
+    if (requiresDistrict) {
+      if (dto.district_id !== undefined) {
         const district = await this.districtsRepository.findOne({
           where: { id: dto.district_id },
         });
@@ -351,11 +346,19 @@ export class UsersService {
         user.district = district;
         user.district_id = district.id;
       }
+
+      if (!user.district) {
+        throw new BadRequestException(
+          'district_id is required for DHO and Storekeeper',
+        );
+      }
     }
 
-    const saved = await this.usersRepository.save(user);
+    if (dto.password) {
+      user.password = await bcrypt.hash(dto.password, 10);
+    }
 
-    return saved;
+    return this.usersRepository.save(user);
   }
 
   private generateResetToken24(): string {
