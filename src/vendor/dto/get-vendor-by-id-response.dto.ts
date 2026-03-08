@@ -74,13 +74,13 @@ export class GetVendorByIdResponseDto {
     dto.id = vendor?.id;
     dto.userId = vendor?.userId;
     dto.cnic = vendor?.cnic;
-    dto.firstName = vendor?.firstName;
-    dto.lastName = vendor?.lastName;
+    dto.firstName = user.first_name;
+    dto.lastName = user.last_name;
     dto.companyName = vendor?.companyName;
     dto.licenseRegistrationNo = vendor?.licenseRegistrationNo;
     dto.taxNtnNo = vendor?.taxNtnNo;
     dto.phoneNumber = vendor?.phoneNumber;
-    dto.email = vendor?.email;
+    dto.email = user.email;
     dto.address = vendor?.address;
     dto.bankAccountDetails = vendor?.bankAccountDetails;
     dto.documents = (user.documents ?? []).map(
