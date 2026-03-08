@@ -120,13 +120,10 @@ export class VendorService {
       const vendor = queryRunner.manager.create(VendorDetails, {
         userId: savedUser.id,
         cnic: dto.cnic,
-        firstName: dto.firstName,
-        lastName: dto.lastName,
         companyName: dto.companyName,
         licenseRegistrationNo: dto.licenseRegistrationNo,
         taxNtnNo: dto.taxNtnNo,
         phoneNumber: dto.phoneNumber,
-        email: dto.email,
         address: dto.address,
         bankAccountDetails: dto.bankAccountDetails,
       } as VendorDetails);
@@ -302,10 +299,6 @@ export class VendorService {
       if (dto.email !== undefined) vendor.email = dto.email;
 
       if (dto.cnic !== undefined) vd.cnic = dto.cnic;
-
-      if (dto.firstName !== undefined) vd.firstName = dto.firstName;
-      if (dto.lastName !== undefined) vd.lastName = dto.lastName;
-      if (dto.email !== undefined) vd.email = dto.email;
 
       if (dto.companyName !== undefined) vd.companyName = dto.companyName;
       if (dto.licenseRegistrationNo !== undefined)
