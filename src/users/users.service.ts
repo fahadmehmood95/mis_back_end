@@ -1,12 +1,13 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Not, Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UserSearchDto } from './dto/search-user.dto';
@@ -15,19 +16,30 @@ import { Permission } from 'src/permissions/entities/permission.entity';
 import { UserPermission } from '../user-permissions/entities/user-permission.entity';
 import { RolePermission } from 'src/role-permisssions/entities/role-permisssion.entity';
 import * as bcrypt from 'bcrypt';
-import { RoleName } from 'src/common/enums/enums';
+import { RoleName, UserStatus } from 'src/common/enums/enums';
 import { UpdateUserProfileDto } from './dto/types';
 import { UserListResponseDto } from './dto/user-response.dto';
 import { ApiResponseMessages } from 'src/common/api-messages.constants';
 import { HelperUtility } from 'src/common/utils/helper.util';
-import * as crypto from 'crypto';
+import { EditUserDto } from './dto/edit-user.dto';
+import { Role } from 'src/roles/entities/role.entity';
+import { District } from 'src/districts/entities/district.entity';
 import { MailService } from 'src/common/mail/mail.service';
+import * as crypto from 'crypto';
 
 @Injectable()
 export class UsersService {
   constructor(
+    private readonly mailService: MailService,
+
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+
+    @InjectRepository(Role)
+    private readonly rolesRepository: Repository<Role>,
+
+    @InjectRepository(District)
+    private readonly districtsRepository: Repository<District>,
 
     private readonly dataSource: DataSource,
     private readonly mailerService: MailService,
@@ -244,9 +256,11 @@ export class UsersService {
     if (!user) {
       return errorResponse('User not found', 404);
     }
+    user.status = UserStatus.INACTIVE;
 
-    await this.usersRepository.softRemove(user);
-    return successResponse(user, 'User deleted successfully', 200);
+    await this.usersRepository.save(user);
+
+    return successResponse(user, 'User deactivated successfully', 200);
   }
 
   public async updateProfile(
@@ -283,6 +297,68 @@ export class UsersService {
         ApiResponseMessages.USER_PROFILE_UPDATE_FAILED,
       );
     }
+  }
+
+  async updateUser(id: number, dto: EditUserDto): Promise<User> {
+    const user = await this.usersRepository.findOne({
+      where: { id },
+      relations: { role: true, district: true },
+    });
+
+    if (!user) throw new NotFoundException(`User with id ${id} not found`);
+
+    user.first_name = dto.first_name;
+    user.last_name = dto.last_name;
+
+    if (dto.email !== user.email) {
+      const existing = await this.usersRepository.findOne({
+        where: { email: dto.email, id: Not(id) },
+        select: ['id'],
+      });
+      if (existing) throw new ConflictException('Email is already in use');
+    }
+    user.email = dto.email;
+
+    const role = await this.rolesRepository.findOne({
+      where: { id: dto.role_id },
+    });
+    if (!role) throw new NotFoundException(`Role ${dto.role_id} not found`);
+    user.role = role;
+
+    const roleName = role.name as RoleName;
+    const requiresDistrict =
+      roleName === RoleName.DHO || roleName === RoleName.STORE_KEEPER;
+
+    if (!requiresDistrict && dto.district_id !== undefined) {
+      throw new BadRequestException(
+        `district_id is not allowed for role ${roleName}`,
+      );
+    }
+
+    if (requiresDistrict) {
+      if (dto.district_id !== undefined) {
+        const district = await this.districtsRepository.findOne({
+          where: { id: dto.district_id },
+        });
+        if (!district) {
+          throw new NotFoundException(`District ${dto.district_id} not found`);
+        }
+        user.district = district;
+        user.district_id = district.id;
+      }
+
+      if (!user.district) {
+        throw new BadRequestException(
+          'district_id is required for DHO and Storekeeper',
+        );
+      }
+    }
+
+    if (dto.password) {
+      user.password = await bcrypt.hash(dto.password, 10);
+    }
+
+    return this.usersRepository.save(user);
   }
 
   private generateResetToken24(): string {

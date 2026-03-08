@@ -9,6 +9,8 @@ import {
   Query,
   UseGuards,
   Request,
+  Patch,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -26,6 +28,7 @@ import { User } from 'src/users/entities/user.entity';
 import { UsersService } from 'src/users/users.service';
 import { CreateAdminDto } from './dto/create-admin.dto';
 import { AdminService } from './admin.service';
+import { EditUserDto } from 'src/users/dto/edit-user.dto';
 @ApiTags('Admin')
 @Controller('admin')
 export class AdminController {
@@ -70,15 +73,27 @@ export class AdminController {
     return this.usersService.findAll(req.user, filters);
   }
 
-  @Delete('users/:id')
+  @Patch('/users/:id')
+  @ApiBearerAuth()
   @UseGuards(JwtAdminAuthGuard)
-  @ApiOperation({
-    summary: 'Soft Delete a user by ID',
-    description: 'Soft deletes a user by marking them as inactive.',
+  @ApiParam({ name: 'id', type: Number, example: 1 })
+  updateUser(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: EditUserDto,
+  ): Promise<User> {
+    return this.usersService.updateUser(id, dto);
+  }
+
+  @Delete('users/:id/')
+  @ApiBearerAuth()
+  @UseGuards(JwtAdminAuthGuard)
+  @ApiParam({
+    name: 'id',
+    type: Number,
+    example: 1,
+    description: 'User ID to deactivate',
   })
-  @ApiParam({ name: 'id', type: Number })
-  @ApiResponse({ status: 200, description: 'User deleted successfully' })
-  remove(@Param('id') id: string): Promise<void> {
-    return this.usersService.remove(+id);
+  async deactivateUser(@Param('id', ParseIntPipe) id: number) {
+    return this.usersService.remove(id);
   }
 }

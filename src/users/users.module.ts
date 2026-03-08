@@ -9,6 +9,7 @@ import { UserPermission } from '../user-permissions/entities/user-permission.ent
 import { Role } from 'src/roles/entities/role.entity';
 import { RolePermission } from 'src/role-permisssions/entities/role-permisssion.entity';
 import { SocketGateway } from 'src/socket/socket.gateway';
+import { District } from 'src/districts/entities/district.entity';
 import { MailModule } from 'src/common/mail/mail.module';
 @Module({
   imports: [
@@ -18,7 +19,9 @@ import { MailModule } from 'src/common/mail/mail.module';
       UserPermission,
       Role,
       RolePermission,
+      District,
     ]),
+    MailModule,
     forwardRef(() => AuthModule),
     MailModule,
   ],
