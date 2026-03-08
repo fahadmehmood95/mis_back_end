@@ -55,4 +55,12 @@ export class RegisterDto {
   @IsOptional()
   @IsInt()
   district_id?: number;
+
+  @ApiPropertyOptional({
+    description: 'ID of the facility (foreign key)',
+    example: 1,
+  })
+  @IsOptional()
+  @IsInt()
+  facility_id?: number;
 }

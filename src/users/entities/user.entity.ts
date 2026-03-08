@@ -17,6 +17,7 @@ import { VendorDocs } from 'src/vendor/entities/vendor-docs.entity';
 import { VendorDetails } from 'src/vendor/entities/vendor-details.entity';
 import { VendorMedicine } from 'src/vendor-medicines/entities/vendor-medicines.entity';
 import { UserStatus } from 'src/common/enums/enums';
+import { Facility } from 'src/facilities/entities/facility.entity';
 
 @Entity('mis_users')
 export class User {
@@ -70,6 +71,15 @@ export class User {
   @ApiPropertyOptional({ example: 1, description: 'District ID' })
   @Column({ nullable: true })
   district_id: number | null;
+
+  @ApiPropertyOptional({ type: () => Facility, description: 'User facility' })
+  @ManyToOne(() => Facility, { nullable: true })
+  @JoinColumn({ name: 'facility_id' })
+  facility: Facility | null;
+
+  @ApiPropertyOptional({ example: 1, description: 'Facility ID' })
+  @Column({ nullable: true })
+  facility_id: number | null;
 
   @ApiProperty({
     enum: UserStatus,

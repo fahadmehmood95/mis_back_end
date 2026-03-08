@@ -26,3 +26,11 @@ export enum OrderProcurementStatus {
   GRN_GENERATED = 'GRN Generated',
   GRN_VERIFIED_APPROVED = 'GRN Verified and Approved',
 }
+
+export enum FacilityOrderStatus {
+  SENT_TO_DHO = 'Sent to DHO',
+  APPROVED_BY_DHO = 'Approved by DHO',
+  IN_PREPARATION = 'In preparation',
+  SENT_TO_FACILITY = 'Sent to Facility',
+  RECEIVED_BY_FACILITY = 'Received by Facility',
+}

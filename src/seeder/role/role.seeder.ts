@@ -38,6 +38,10 @@ export class RoleSeeder {
         name: RoleName.VENDOR,
         description: 'Vendor',
       },
+      {
+        name: RoleName.FACILITY_INCHARGE,
+        description: 'Facility Incharge',
+      },
     ];
 
     for (const roleData of roles) {
