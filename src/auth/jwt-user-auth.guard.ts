@@ -37,7 +37,7 @@ export class JwtUserAuthGuard implements CanActivate {
       const payload = await this.jwtService.verifyAsync(token);
       const user = await this.userRepository.findOne({
         where: { id: payload.sub },
-        relations: ['role'],
+        relations: ['role', 'facility'],
       });
 
       if (!user || user.access_token !== token) {
@@ -48,6 +48,7 @@ export class JwtUserAuthGuard implements CanActivate {
         ...payload,
         role: user.role?.name,
         districtId: user.district?.id,
+        facilityId: user.facility_id ?? null,
       };
 
       return true;

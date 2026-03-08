@@ -4,6 +4,7 @@ export enum RoleName {
   STORE_KEEPER = 'Store Keeper',
   PMI = 'PM&I',
   VENDOR = 'Vendor',
+  FACILITY_INCHARGE = 'Facility Incharge',
 }
 
 export enum UserStatus {

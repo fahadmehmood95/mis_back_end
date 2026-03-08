@@ -1,6 +1,7 @@
 import { UpdateAdminDto } from './dto/update-admin.dto';
 import {
   Injectable,
+  BadRequestException,
   ConflictException,
   InternalServerErrorException,
   Logger,
@@ -16,6 +17,7 @@ import { successResponse } from 'src/common/utils/response.util';
 import { SocketGateway } from 'src/socket/socket.gateway';
 import { RoleName, UserStatus } from 'src/common/enums/enums';
 import { Role } from 'src/roles/entities/role.entity';
+import { Facility } from 'src/facilities/entities/facility.entity';
 @Injectable()
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
@@ -27,6 +29,8 @@ export class AdminService {
     private readonly socketGateway: SocketGateway,
     @InjectRepository(Role)
     private roleRepository: Repository<Role>,
+    @InjectRepository(Facility)
+    private facilityRepository: Repository<Facility>,
   ) {}
 
   async create(dto: CreateAdminDto) {
@@ -52,12 +56,35 @@ export class AdminService {
       throw new ConflictException('District is required for DHO role');
     }
 
+    if (role.name === RoleName.FACILITY_INCHARGE && !dto.facility_id) {
+      throw new BadRequestException(
+        'Facility is required for Facility Incharge role',
+      );
+    }
+
+    if (dto.facility_id) {
+      const facility = await this.facilityRepository.findOne({
+        where: { id: dto.facility_id },
+      });
+      if (!facility) {
+        throw new NotFoundException(
+          `Facility with ID ${dto.facility_id} not found`,
+        );
+      }
+    }
+
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
     try {
-      const { role: _roleName, district_id, password, ...userData } = dto;
+      const {
+        role: _roleName,
+        district_id,
+        facility_id: facility_Id,
+        password,
+        ...userData
+      } = dto;
 
       const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -66,6 +93,7 @@ export class AdminService {
         password: hashedPassword,
         role,
         district_id,
+        facility_id: facility_Id ?? null,
         status: UserStatus.ACTIVE,
       } as DeepPartial<User>);
 

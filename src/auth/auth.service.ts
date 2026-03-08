@@ -50,6 +50,7 @@ export class AuthService {
       RoleName.DHO,
       RoleName.STORE_KEEPER,
       RoleName.PMI,
+      RoleName.FACILITY_INCHARGE,
     ];
 
     const isValid = user && (await bcrypt.compare(dto.password, user.password));
