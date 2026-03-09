@@ -29,6 +29,7 @@ import { Request } from 'express';
 import { JwtUserAuthGuard } from 'src/auth/jwt-user-auth.guard';
 import { FacilityInchargeGuard } from 'src/auth/facility-incharge.guard';
 import { StoreKeeperFacilityInchargeDhoGuard } from 'src/auth/store-keeper-facility-incharge-dho.guard';
+import { DhoStoreKeeperGuard } from 'src/auth/dho-store-keeper.guard';
 import { FacilityOrderService } from './facility-order.service';
 import { CreateFacilityOrderDto } from './dto/create-facility-order.dto';
 
@@ -275,6 +276,54 @@ export class FacilityOrderController {
   ) {
     const user = request.user as any;
     return this.facilityOrderService.addOrderDetails(id, user.sub, dto);
+  }
+
+  @Patch(':id/next-status')
+  @UseGuards(StoreKeeperFacilityInchargeDhoGuard)
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Advance facility order to next status',
+    description:
+      'DHO: moves "Sent to DHO" → "Approved by DHO". Store Keeper: moves "Approved by DHO" → "In preparation" or "In preparation" → "Sent to Facility". Returns 409 if the current status is invalid for the role.',
+  })
+  @ApiParam({
+    name: 'id',
+    type: Number,
+    required: true,
+    example: 1,
+    description: 'Facility order ID',
+  })
+  @ApiOkResponse({
+    description: 'Order status updated successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        status: { type: 'number', example: 200 },
+        message: {
+          type: 'string',
+          example: 'Order status updated successfully',
+        },
+        data: {
+          type: 'object',
+          properties: {
+            id: { type: 'number', example: 1 },
+            orderStatus: { type: 'string', example: 'Approved by DHO' },
+          },
+        },
+      },
+    },
+  })
+  @ApiNotFoundResponse({ description: 'Facility order not found' })
+  @ApiForbiddenResponse({
+    description: 'Access restricted to DHO or Store Keeper only',
+  })
+  updateOrderStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: Request,
+  ) {
+    const user = request.user as any;
+    return this.facilityOrderService.updateOrderStatus(id, user.role);
   }
 
   @Delete(':id/details/:facilityOrderDetailsId')
