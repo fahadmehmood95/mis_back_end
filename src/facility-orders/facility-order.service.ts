@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -20,6 +21,7 @@ import {
 import { FacilityOrderStatus } from 'src/common/app.constants';
 import { successResponse } from 'src/common/utils/response.util';
 import { RoleName } from 'src/common/enums/enums';
+import { HelperUtility } from 'src/common/utils/helper.util';
 
 @Injectable()
 export class FacilityOrderService {
@@ -243,6 +245,87 @@ export class FacilityOrderService {
       this.logger.error('Facility orders fetch failed', err.stack);
       throw new InternalServerErrorException('Failed to fetch facility orders');
     }
+  }
+
+  private static readonly DHO_STATUS_TRANSITION = new Map<
+    FacilityOrderStatus,
+    FacilityOrderStatus
+  >([[FacilityOrderStatus.SENT_TO_DHO, FacilityOrderStatus.APPROVED_BY_DHO]]);
+
+  private static readonly STORE_KEEPER_STATUS_TRANSITION = new Map<
+    FacilityOrderStatus,
+    FacilityOrderStatus
+  >([
+    [FacilityOrderStatus.APPROVED_BY_DHO, FacilityOrderStatus.IN_PREPARATION],
+    [FacilityOrderStatus.IN_PREPARATION, FacilityOrderStatus.SENT_TO_FACILITY],
+  ]);
+
+  private static readonly FACILITY_INCHARGE_STATUS_TRANSITION = new Map<
+    FacilityOrderStatus,
+    FacilityOrderStatus
+  >([
+    [
+      FacilityOrderStatus.SENT_TO_FACILITY,
+      FacilityOrderStatus.RECEIVED_BY_FACILITY,
+    ],
+  ]);
+
+  async updateOrderStatus(orderId: number, role: string) {
+    try {
+      const order = await this.facilityOrderRepo.findOne({
+        where: { id: orderId },
+      });
+
+      if (!order) {
+        throw new NotFoundException(
+          `Facility order with ID ${orderId} not found`,
+        );
+      }
+
+      const nextStatus = this.validateAndGetNextStatus(
+        role,
+        order.orderStatus as FacilityOrderStatus,
+      );
+
+      order.orderStatus = nextStatus;
+      const saved = await this.facilityOrderRepo.save(order);
+      return successResponse(saved, 'Order status updated successfully', 200);
+    } catch (err) {
+      this.logger.error('Update order status failed', err.stack);
+      throw HelperUtility.generateException(
+        err,
+        'Failed to update order status',
+      );
+    }
+  }
+
+  private validateAndGetNextStatus(
+    role: string,
+    currentStatus: FacilityOrderStatus,
+  ): FacilityOrderStatus {
+    let transitionMap: Map<FacilityOrderStatus, FacilityOrderStatus>;
+
+    if (role === RoleName.DHO) {
+      transitionMap = FacilityOrderService.DHO_STATUS_TRANSITION;
+    } else if (role === RoleName.STORE_KEEPER) {
+      transitionMap = FacilityOrderService.STORE_KEEPER_STATUS_TRANSITION;
+    } else if (role === RoleName.FACILITY_INCHARGE) {
+      transitionMap = FacilityOrderService.FACILITY_INCHARGE_STATUS_TRANSITION;
+    } else {
+      throw new ForbiddenException(
+        'Only DHO, Store Keeper, or Facility Incharge can update order status',
+      );
+    }
+
+    const nextStatus = transitionMap.get(currentStatus);
+
+    if (!nextStatus) {
+      throw new ConflictException(
+        `Order cannot be advanced. Current status "${currentStatus}" is not valid for this action.`,
+      );
+    }
+
+    return nextStatus;
   }
 
   private async validateItems(items: FacilityOrderItemDto[]): Promise<void> {
