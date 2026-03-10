@@ -30,6 +30,7 @@ import { VendorMedicineModule } from './vendor-medicines/vendor-medicine.module'
 import { MedicineStoreModule } from './medicine-store/medicine-store.module';
 import { ProcurementOrderQrCodeModule } from './procurement-order-qrcode/procurement-order-qrcode.module';
 import { FacilityOrdersModule } from './facility-orders/facility-orders.module';
+import { FacilityModule } from './facilities/facility.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 
@@ -87,6 +88,7 @@ const dataSource = createDataSource();
     MedicineStoreModule,
     ProcurementOrderQrCodeModule,
     FacilityOrdersModule,
+    FacilityModule,
   ],
   controllers: [],
   providers: [AppService],
