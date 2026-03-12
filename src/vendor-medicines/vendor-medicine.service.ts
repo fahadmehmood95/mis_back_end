@@ -133,27 +133,24 @@ export class VendorMedicineService {
     const buildQb = () => {
       const qb = this.vendorMedicineRepo
         .createQueryBuilder('vm')
-        .leftJoin(
-          'mis_vendor_details',
-          'vd',
-          'vd.mis_user_id = vm.mis_user_id',
-        );
+        .leftJoin('mis_vendor_details', 'vd', 'vd.mis_user_id = vm.mis_user_id')
+        .leftJoin('mis_users', 'u', 'u.id = vm.mis_user_id');
 
       if (contractYear)
         qb.andWhere('vm.contract_year = :contractYear', { contractYear });
       if (firstName)
-        qb.andWhere('vd.first_name ILIKE :firstName', {
+        qb.andWhere('u.first_name ILIKE :firstName', {
           firstName: `%${firstName}%`,
         });
       if (lastName)
-        qb.andWhere('vd.last_name ILIKE :lastName', {
+        qb.andWhere('u.last_name ILIKE :lastName', {
           lastName: `%${lastName}%`,
         });
       if (companyName)
         qb.andWhere('vd.company_name ILIKE :companyName', {
           companyName: `%${companyName}%`,
         });
-      if (email) qb.andWhere('vd.email ILIKE :email', { email: `%${email}%` });
+      if (email) qb.andWhere('u.email ILIKE :email', { email: `%${email}%` });
 
       return qb;
     };
@@ -171,14 +168,14 @@ export class VendorMedicineService {
         'vm.mis_user_id AS "vendorId"',
         'vm.contract_year AS "contractYear"',
         'COUNT(vm.id) AS "medicineCount"',
-        'MAX(vd.first_name) AS "firstName"',
-        'MAX(vd.last_name) AS "lastName"',
+        'MAX(u.first_name) AS "firstName"',
+        'MAX(u.last_name) AS "lastName"',
         'MAX(vd.company_name) AS "companyName"',
         'MAX(vd.cnic) AS "cnic"',
         'MAX(vd.license_registration_no) AS "licenseRegistrationNo"',
         'MAX(vd.tax_ntn_no) AS "taxNtnNo"',
         'MAX(vd.phone_number) AS "phoneNumber"',
-        'MAX(vd.email) AS "email"',
+        'MAX(u.email) AS "email"',
         'MAX(vd.address) AS "address"',
       ])
       .groupBy('vm.mis_user_id, vm.contract_year')
