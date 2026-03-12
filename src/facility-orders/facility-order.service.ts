@@ -199,7 +199,12 @@ export class FacilityOrderService {
     }
   }
 
-  async findById(id: number) {
+  async findById(
+    id: number,
+    role: string,
+    facilityId: number | null,
+    districtId: number | null,
+  ) {
     try {
       const order = await this.facilityOrderRepo.findOne({
         where: { id },
@@ -210,11 +215,25 @@ export class FacilityOrderService {
         throw new NotFoundException(`Facility order with ID ${id} not found`);
       }
 
+      if (
+        role === RoleName.FACILITY_INCHARGE &&
+        order.facilityId !== facilityId
+      ) {
+        throw new ForbiddenException('You do not have access to this order');
+      } else if (
+        (role === RoleName.DHO || role === RoleName.STORE_KEEPER) &&
+        order.districtId !== districtId
+      ) {
+        throw new ForbiddenException('You do not have access to this order');
+      }
+
       return successResponse(order, 'Facility order fetched successfully', 200);
     } catch (err) {
       this.logger.error('Facility order fetch by ID failed', err.stack);
-      if (err instanceof NotFoundException) throw err;
-      throw new InternalServerErrorException('Failed to fetch facility order');
+      throw HelperUtility.generateException(
+        err,
+        'Failed to fetch facility order',
+      );
     }
   }
 

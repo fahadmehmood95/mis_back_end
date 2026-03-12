@@ -244,8 +244,14 @@ export class FacilityOrderController {
     description:
       'Access restricted to Store Keeper, Facility Incharge, or DHO only',
   })
-  findById(@Param('id', ParseIntPipe) id: number) {
-    return this.facilityOrderService.findById(id);
+  findById(@Param('id', ParseIntPipe) id: number, @Req() request: Request) {
+    const user = request.user as any;
+    return this.facilityOrderService.findById(
+      id,
+      user.role,
+      user.facilityId,
+      user.districtId,
+    );
   }
 
   @Patch(':id')
